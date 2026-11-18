@@ -16,7 +16,7 @@ CAMPAIGN_FIELDS = SIGNUP_FIELDS | {
 }
 
 
-def predict(names, history, customer, inputs, targets):
+def closest_customers(names, history, customer, inputs, targets):
     # Give ezr the roles for this particular prediction.
     header = [
         name.rstrip("+-") if name in inputs else name if name in targets else name + "X"
@@ -29,8 +29,14 @@ def predict(names, history, customer, inputs, targets):
     ])
     if not training.rows:
         raise ValueError("No historical customers have the required outcomes.")
-    neighbors = nsmallest(
+    return training, target_indices, nsmallest(
         NEIGHBORS, training.rows, key=lambda row: ezr.xdist(training, customer, row)
+    )
+
+
+def predict(names, history, customer, inputs, targets):
+    training, target_indices, neighbors = closest_customers(
+        names, history, customer, inputs, targets
     )
     profile = ezr.mids(ezr.clone(training, neighbors))
     return [profile[i] for i in target_indices], len(neighbors)
