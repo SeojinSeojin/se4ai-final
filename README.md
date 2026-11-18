@@ -18,7 +18,7 @@ Seven treatments × N trials × 3 domains × 10 steps, measured from git tags.
 
 ## Run
 
-One command per treatment (trials 1 to 10, pushes after each): `bash harness/run_treatment.sh <1-6>`.
+One command per treatment (trials 1 to 10, pushes after each): `bash harness/run_treatment.sh <1-6>`. Add `--agent codex` to use Codex CLI instead of Claude Code.
 Full guide, including the pilot and T7: [`docs/HOWTO.md`](docs/HOWTO.md).
 
 ## Measure and analyse

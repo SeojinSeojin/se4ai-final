@@ -78,6 +78,7 @@ def main():
     rows, logs = measure(), load_logs()
     for x in rows:
         rec = logs.get(x["tag"], {})
+        x["agent"] = rec.get("agent", "")
         x["demo_ok"] = rec.get("demo_ok", "")
         x["import_violations"] = ";".join(rec.get("import_violations", []))
         x["seconds"] = rec.get("seconds", "")

@@ -11,6 +11,8 @@ pip install scikit-learn pandas matplotlib
 - `echo $ANTHROPIC_API_KEY` must print nothing (otherwise you pay API prices).
 - No `~/.claude/CLAUDE.md`.
 
+**Using Codex instead of Claude Code:** `codex login` (ChatGPT plan), `OPENAI_API_KEY` unset, no `~/.codex/AGENTS.md`, then add `--agent codex` to every command below. The whole team must use the same agent.
+
 ## 2. Pilot (first, once)
 
 Runs 10 steps to check everything works and how much usage it costs.

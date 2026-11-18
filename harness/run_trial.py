@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Run one (treatment, trial): one fresh `claude -p` call per step, then commit + tag.
+"""Run one (treatment, trial): one fresh headless agent call per step (claude -p or codex exec), then commit + tag.
 
 Usage:
   python harness/run_trial.py --treatment 2 --trial 1                # all 30 steps
   python harness/run_trial.py --treatment 2 --trial 1 --domains 1    # pilot: first domain only
   python harness/run_trial.py --treatment 2 --trial 1 --dry-run      # print prompts, call nothing
+  python harness/run_trial.py --treatment 2 --trial 1 --agent codex  # use Codex CLI instead of Claude Code
 
 Re-running the same command resumes after the last tag (e.g. after a usage limit).
 """
@@ -21,22 +22,72 @@ ALLOWED_IMPORTS = {
 }
 
 
-def preflight(allow_api_key):
-    problems = []
-    if os.environ.get("ANTHROPIC_API_KEY") and not allow_api_key:
-        problems.append("ANTHROPIC_API_KEY is set: claude would bill the API, not your plan. Unset it, or pass --allow-api-key.")
-    if (Path.home() / ".claude" / "CLAUDE.md").exists():
-        problems.append("~/.claude/CLAUDE.md exists: it would leak into every trial. Move it away.")
-    if subprocess.run(["which", "claude"], capture_output=True).returncode != 0:
-        problems.append("`claude` CLI not found on PATH.")
+AGENTS = {
+    # memory file each agent reads automatically, API-key env var that would bill per token
+    "claude": {"md": "CLAUDE.md", "home_md": Path.home() / ".claude" / "CLAUDE.md", "key": "ANTHROPIC_API_KEY"},
+    "codex": {"md": "AGENTS.md", "home_md": Path.home() / ".codex" / "AGENTS.md", "key": "OPENAI_API_KEY"},
+}
+
+
+def preflight(agent, allow_api_key):
+    ag, problems = AGENTS[agent], []
+    if os.environ.get(ag["key"]) and not allow_api_key:
+        problems.append(f"{ag['key']} is set: {agent} would bill the API, not your plan. Unset it, or pass --allow-api-key.")
+    if ag["home_md"].exists():
+        problems.append(f"{ag['home_md']} exists: it would leak into every trial. Move it away.")
+    if subprocess.run(["which", agent], capture_output=True).returncode != 0:
+        problems.append(f"`{agent}` CLI not found on PATH.")
+    elif agent == "codex":
+        st = subprocess.run(["codex", "login", "status"], capture_output=True, text=True, timeout=60)
+        if st.returncode != 0:
+            problems.append("codex is not logged in: run `codex login` (with your ChatGPT plan).")
     if problems:
         sys.exit("Preflight failed:\n- " + "\n- ".join(problems))
 
 
-def no_claude_md_above(path: Path):
+def no_memory_file_above(agent, path: Path):
+    md = AGENTS[agent]["md"]
     for p in [path, *path.parents]:
-        if (p / "CLAUDE.md").exists():
-            sys.exit(f"Found {p/'CLAUDE.md'}: Claude Code would read it. Pick another worktree_root.")
+        if (p / md).exists():
+            sys.exit(f"Found {p/md}: {agent} would read it. Pick another worktree_root.")
+
+
+def call_agent(agent, cfg, prompt, wt):
+    """One fresh headless session. Returns (ok, error_text, cost_usd, usage)."""
+    if agent == "claude":
+        cmd = ["claude", "-p", prompt, "--model", cfg["model"], "--output-format", "json",
+               "--allowedTools", *cfg["allowed_tools"]]
+    else:
+        cmd = ["codex", "exec", "--json", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check",
+               "--sandbox", "workspace-write", "-C", str(wt)]
+        if cfg.get("codex_model"):
+            cmd += ["-m", cfg["codex_model"]]
+        cmd.append(prompt)
+    try:
+        p = subprocess.run(cmd, cwd=wt, capture_output=True, text=True, timeout=cfg["agent_timeout_sec"])
+    except subprocess.TimeoutExpired:
+        return False, "timed out", None, None
+    if agent == "claude":
+        try:
+            out = json.loads(p.stdout)
+        except json.JSONDecodeError:
+            out = {"result": p.stdout[-1500:]}
+        ok = p.returncode == 0 and not out.get("is_error")
+        return ok, f"{out.get('result', '')}\n{p.stderr[-800:]}", out.get("total_cost_usd"), out.get("usage")
+    # codex: JSONL events, one per line
+    usage, errors = None, []
+    for line in p.stdout.splitlines():
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if "usage" in ev:
+            usage = ev["usage"]
+        kind = str(ev.get("type", ""))
+        if "error" in kind or "failed" in kind:
+            errors.append(json.dumps(ev)[:500])
+    ok = p.returncode == 0 and not errors
+    return ok, "\n".join(errors) + "\n" + p.stderr[-800:], None, usage
 
 
 def build_prompt(cfg, steps, tcfg, key, asks, demo):
@@ -78,10 +129,12 @@ def main():
     ap.add_argument("--domains", type=int, default=3, help="run only the first N domains")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--allow-api-key", action="store_true")
+    ap.add_argument("--agent", choices=["claude", "codex"], help="default: config.json 'agent'")
     a = ap.parse_args()
 
     cfg, steps = load_config(), load_steps()
     tcfg = cfg["treatments"][str(a.treatment)]
+    agent = a.agent or cfg.get("agent", "claude")
 
     branch = branch_name(a.treatment, a.trial)
     wt = Path(cfg["worktree_root"]) / branch
@@ -94,9 +147,10 @@ def main():
             print(f"===== {tag_name(a.treatment, a.trial, d, s)}\n{build_prompt(cfg, steps, tcfg, key, asks, demo)}")
         return
 
-    preflight(a.allow_api_key)
+    preflight(agent, a.allow_api_key)
     wt.parent.mkdir(parents=True, exist_ok=True)
-    no_claude_md_above(wt.parent)
+    for ag in AGENTS:
+        no_memory_file_above(ag, wt.parent)
     if not wt.exists():
         exists = git("branch", "--list", branch)
         git("worktree", "add", str(wt), branch) if exists else \
@@ -113,19 +167,9 @@ def main():
         print(f"[{time.strftime('%H:%M:%S')}] {tag} ({skill}) ...", flush=True)
 
         t0 = time.time()
-        cmd = ["claude", "-p", prompt, "--model", cfg["model"], "--output-format", "json",
-               "--allowedTools", *cfg["allowed_tools"]]
-        try:
-            p = subprocess.run(cmd, cwd=wt, capture_output=True, text=True, timeout=cfg["claude_timeout_sec"])
-        except subprocess.TimeoutExpired:
-            sys.exit(f"claude timed out on {tag}. Re-run to retry this step.")
-        try:
-            out = json.loads(p.stdout)
-        except json.JSONDecodeError:
-            out = {"raw": p.stdout[-2000:]}
-        if p.returncode != 0 or out.get("is_error"):
-            sys.exit(f"claude failed on {tag} (usage limit?). Nothing tagged. Re-run later to resume.\n"
-                     f"{p.stderr[-1500:]}\n{str(out)[-1500:]}")
+        ok_call, err, cost, usage = call_agent(agent, cfg, prompt, wt)
+        if not ok_call:
+            sys.exit(f"{agent} failed on {tag}. Nothing tagged. Fix the cause, then re-run to resume.\n{err.strip()}")
 
         git("add", "-A", cwd=wt)
         git("commit", "-q", "--allow-empty", "-m", f"{tag}: {skill}", cwd=wt)
@@ -144,8 +188,8 @@ def main():
             tail = f"{demo} was not created"
 
         rec = {"tag": tag, "treatment": a.treatment, "trial": a.trial, "domain": d, "skill_idx": s,
-               "domain_key": key, "skill": skill, "model": cfg["model"], "seconds": round(time.time() - t0),
-               "cost_usd_est": out.get("total_cost_usd"), "usage": out.get("usage"),
+               "domain_key": key, "skill": skill, "agent": agent, "model": cfg["model"] if agent == "claude" else (cfg.get("codex_model") or "codex-default"), "seconds": round(time.time() - t0),
+               "cost_usd_est": cost, "usage": usage,
                "demo": demo, "demo_ok": ok, "demo_tail": tail,
                "import_violations": import_violations(wt, changed, tcfg["library"]),
                "when": time.strftime("%Y-%m-%d %H:%M:%S")}
