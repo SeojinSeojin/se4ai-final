@@ -1,0 +1,19 @@
+{
+  "_comment": "Edit here, not in the scripts. domain_order fixes what domain1/2/3 mean in tag names.",
+  "domain_order": ["marketing", "telco", "nasa93"],
+  "model": "sonnet",
+  "worktree_root": "/tmp/shrinking-runs",
+  "claude_timeout_sec": 1800,
+  "demo_timeout_sec": 300,
+  "no_reuse_mode": "forbid",
+  "allowed_tools": ["Read", "Write", "Edit", "Glob", "Grep", "Bash(python:*)", "Bash(python3:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)"],
+  "treatments": {
+    "1": {"library": "plain",   "reuse": false, "base": "base-plain"},
+    "2": {"library": "plain",   "reuse": true,  "base": "base-plain"},
+    "3": {"library": "sklearn", "reuse": false, "base": "base-sklearn"},
+    "4": {"library": "sklearn", "reuse": true,  "base": "base-sklearn"},
+    "5": {"library": "ezr",     "reuse": false, "base": "base-ezr"},
+    "6": {"library": "ezr",     "reuse": true,  "base": "base-ezr"},
+    "7": {"library": "manual",  "reuse": true,  "base": "base-plain"}
+  }
+}

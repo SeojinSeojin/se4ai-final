@@ -1,0 +1,59 @@
+# How to run
+
+## 1. Setup
+
+```bash
+git clone <repo-url> && cd shrinking-code
+pip install scikit-learn pandas matplotlib
+```
+
+- Log in to Claude Code with your Claude plan (`/status` to check).
+- `echo $ANTHROPIC_API_KEY` must print nothing (otherwise you pay API prices).
+- No `~/.claude/CLAUDE.md`.
+
+## 2. Pilot (first, once)
+
+Runs 10 steps to check everything works and how much usage it costs.
+
+```bash
+python harness/run_trial.py --treatment 2 --trial 1 --domains 1
+python harness/usage.py results/logs/treatment2-trial1.jsonl
+```
+
+Post the output in the chat.
+
+## 3. Run your treatments
+
+```bash
+bash harness/run_treatment.sh 1     # T1 plain
+bash harness/run_treatment.sh 2     # T2 plain + reuse
+bash harness/run_treatment.sh 3     # T3 sklearn
+bash harness/run_treatment.sh 4     # T4 sklearn + reuse
+bash harness/run_treatment.sh 5     # T5 ezr
+bash harness/run_treatment.sh 6     # T6 ezr + reuse
+```
+
+Runs trials 1 to 10 and pushes everything automatically.
+If it stops (usage limit), run the same command again later. It continues where it stopped.
+
+## 4. T7 (by hand)
+
+```bash
+git worktree add -b treatment7-trial1 /tmp/t7 base-plain && cd /tmp/t7
+```
+
+For each step (`--dry-run` lists them): write the code, then
+`bash <repo>/harness/tag_manual.sh <domain> <step>`. Push when done.
+
+## 5. Results
+
+```bash
+git pull && python harness/measure.py --fetch
+```
+
+Open `analysis.ipynb` in Colab and run all.
+
+## Changing prompts
+
+Edit files in `prompts/`, check with `--dry-run`, push to `main`.
+Only before real runs start.

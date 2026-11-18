@@ -1,0 +1,12 @@
+{
+  "library": {
+    "plain": "Use only the Python standard library. Do not use numpy, pandas, scikit-learn or any other third-party package.",
+    "sklearn": "Use scikit-learn for the learning parts (numpy, pandas and scipy are allowed too).",
+    "ezr": "Build on the ezr library in `ezr.py` (import it). Use only ezr and the Python standard library; no numpy, pandas or scikit-learn."
+  },
+  "reuse": {
+    "reuse": "Code from earlier requests is already in this directory. Reuse it as much as possible: import and call existing functions and modules instead of rewriting them, and keep the new code small.",
+    "forbid": "Write this as standalone new code. Do not import from, or modify, any existing .py file in this directory (the background library and data files are fine to use).",
+    "neutral": ""
+  }
+}

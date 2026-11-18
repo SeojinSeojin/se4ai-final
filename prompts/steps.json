@@ -1,0 +1,233 @@
+{
+  "_comment": "Each domain is an ordered list of 10 steps. Step N becomes tag ...-skill<N>. Marketing and nasa93: one skill per step, two asks each. Telco only tags five skills, so its 20 asks are paired in skill order into 10 steps (two steps mix two skills).",
+  "domains": {
+    "marketing": {
+      "data": "data/Marketing_Analytics.csv",
+      "client": "Sam, marketing manager of a grocery and wine retailer. He wants to spend a limited mail and phone budget on the customers who will actually buy, respond and stay.",
+      "steps": [
+        {
+          "skill": "remember",
+          "asks": [
+            "Who are our best customers: loyal, buying often, never complaining?",
+            "Group our customers into a handful of types I can name and plan for."
+          ]
+        },
+        {
+          "skill": "guess",
+          "asks": [
+            "Before we spend money calling this customer, guess whether they will say yes to the next campaign.",
+            "For a new sign-up, guess how often they will shop with us in store, online and by catalog."
+          ]
+        },
+        {
+          "skill": "certify",
+          "asks": [
+            "Do families with teenagers really shop differently?",
+            "Do our big wine buyers really respond to campaigns more than everyone else?"
+          ]
+        },
+        {
+          "skill": "flow",
+          "asks": [
+            "Each time a new customer signs up, tell me whether to send them a discount coupon.",
+            "Tell me when you've seen enough new sign-ups that your advice stops changing."
+          ]
+        },
+        {
+          "skill": "blame",
+          "asks": [
+            "What do the customers who ignored our last campaign have in common?",
+            "Why do some people visit the website a lot but hardly ever buy?"
+          ]
+        },
+        {
+          "skill": "justify",
+          "asks": [
+            "When you say a customer is not worth contacting, explain why in plain words.",
+            "When you recommend contacting a customer, show me similar customers and whether they responded."
+          ]
+        },
+        {
+          "skill": "choose",
+          "asks": [
+            "Find the customers most likely to respond, while looking up as few past responses as possible.",
+            "For our new family campaign, find the customers with kids at home who are most likely to respond."
+          ]
+        },
+        {
+          "skill": "fix",
+          "asks": [
+            "These customers haven't bought anything in over two months. What is the smallest difference between them and similar customers who still respond to us?",
+            "These customers mostly buy on discount. What is the smallest difference between them and similar customers who mostly pay full price?"
+          ]
+        },
+        {
+          "skill": "spot",
+          "asks": [
+            "Spot customer records that are probably typos, such as strange incomes or negative spending.",
+            "Which customers spend far more, or far less, than people with similar income and family?"
+          ]
+        },
+        {
+          "skill": "race",
+          "asks": [
+            "We could just contact our richest customers. Is your advice any better than that?",
+            "Right now we contact the customers who spent the most and said yes to the most past campaigns. Does your advice find more responders than that?"
+          ]
+        }
+      ]
+    },
+    "telco": {
+      "data": "data/WA_Fn-UseC_-Telco-Customer-Churn.csv",
+      "client": "John, an executive at a regional phone and telecom provider, looking into ways to reduce customer churn on a limited budget.",
+      "steps": [
+        {
+          "skill": "remember",
+          "asks": [
+            "Which groups have the highest churn rates right now?",
+            "What does a typical loyal customer look like in terms of contract, tenure, and services?"
+          ]
+        },
+        {
+          "skill": "remember",
+          "asks": [
+            "Which customers pay the highest monthly bills, and what services are they on?",
+            "How does churn risk differ among customers with partners and dependents?"
+          ]
+        },
+        {
+          "skill": "remember",
+          "asks": [
+            "Are customers with more lines less likely to switch?",
+            "Which customers pay little and almost never leave (lowest priority for promotions)?"
+          ]
+        },
+        {
+          "skill": "remember+guess",
+          "asks": [
+            "Conversely, which customers pay the most and are the most at risk to leave?",
+            "Here's a new user. How likely are they to leave in the next year?"
+          ]
+        },
+        {
+          "skill": "blame",
+          "asks": [
+            "What do fiber customers that churn tend to have in common?",
+            "Controlling for all other variables, does payment method influence churn?"
+          ]
+        },
+        {
+          "skill": "blame",
+          "asks": [
+            "Some customers that have been with us for several years still end up leaving. What separates them from customers that stay with us even longer?",
+            "Does paperless billing increase churn risk among high-risk demographics?"
+          ]
+        },
+        {
+          "skill": "blame",
+          "asks": [
+            "Monthly costs can vary, even among customers receiving the same services. How much does that affect churn?",
+            "Do streaming add-ons improve retention? Or does the increase in the total bill turn customers away?"
+          ]
+        },
+        {
+          "skill": "blame",
+          "asks": [
+            "Which single fact about a customer tells us the most about their likelihood of leaving?",
+            "We offer several types of internet service. Does receiving faster internet service (e.g. fiber) reduce churn?"
+          ]
+        },
+        {
+          "skill": "choose+fix",
+          "asks": [
+            "I have authorization to give a 10% monthly discount to one demographic of customers. Help me maximize the benefit of this discount.",
+            "I am considering an offer giving senior citizens a free additional phone line. How much would that improve their churn rate?"
+          ]
+        },
+        {
+          "skill": "fix",
+          "asks": [
+            "If I give month-to-month customers in their first year a free tech support add-on, how much would their churn drop?",
+            "I want to offer a discount to move month-to-month customers onto one-year contracts. Which segments would see the biggest drop in churn?"
+          ]
+        }
+      ]
+    },
+    "nasa93": {
+      "data": "data/nasa93dem.csv",
+      "client": "Morgan, head of cost estimation at a space-software program office, who signs off the budget for every new flight and ground software project, and takes the blame when one runs over in staff-months or ships full of bugs.",
+      "steps": [
+        {
+          "skill": "remember",
+          "asks": [
+            "Which of our 93 past projects delivered the most software for the least effort and fewest bugs?",
+            "Group our past projects into a handful of types I can name and budget for differently."
+          ]
+        },
+        {
+          "skill": "guess",
+          "asks": [
+            "A new project has just been proposed. How many staff-months should I budget for it?",
+            "How many defects should QA expect from that project, so I know how many testers to assign?"
+          ]
+        },
+        {
+          "skill": "certify",
+          "asks": [
+            "Do projects staffed with our top-rated analysts really need less effort, or is that just noise?",
+            "Does squeezing a project's schedule really produce buggier software, or is that just folklore?"
+          ]
+        },
+        {
+          "skill": "flow",
+          "asks": [
+            "As each new proposal arrives, tell me right away whether to approve, question, or reject it.",
+            "Tell me when you've seen enough past projects that your estimates stop changing."
+          ]
+        },
+        {
+          "skill": "blame",
+          "asks": [
+            "What do our most over-budget projects have in common that the on-budget ones don't?",
+            "Why do some projects ship far more bugs per thousand lines than others?"
+          ]
+        },
+        {
+          "skill": "justify",
+          "asks": [
+            "When you say a project will be expensive, explain why in plain words my director will accept.",
+            "When you recommend rejecting a proposal, show me the most similar past projects and how they turned out."
+          ]
+        },
+        {
+          "skill": "choose",
+          "asks": [
+            "Find the team and process setup with the best results, while digging up as few old project files as possible.",
+            "For a new flight project where failure is not an option, which setup gives the fewest defects without blowing the budget?"
+          ]
+        },
+        {
+          "skill": "fix",
+          "asks": [
+            "This proposal looks set to run over budget. What is the smallest change that would bring it in line?",
+            "One team keeps shipping buggy code. What is the cheapest change that would make them look like our best teams?"
+          ]
+        },
+        {
+          "skill": "spot",
+          "asks": [
+            "Flag records that are probably typos, like a tiny project logging thousands of staff-months.",
+            "Which projects used far more, or far less, effort than similar projects?"
+          ]
+        },
+        {
+          "skill": "race",
+          "asks": [
+            "We estimate effort from code size alone. Does your estimate beat that rule of thumb?",
+            "Is your advice any better than just staffing every project with our top-rated people?"
+          ]
+        }
+      ]
+    }
+  }
+}
