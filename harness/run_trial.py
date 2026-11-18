@@ -62,9 +62,11 @@ def call_agent(agent, cfg, prompt, wt):
                "--sandbox", "workspace-write", "-C", str(wt)]
         if cfg.get("codex_model"):
             cmd += ["-m", cfg["codex_model"]]
+        if cfg.get("codex_effort"):
+            cmd += ["-c", f"model_reasoning_effort={cfg['codex_effort']}"]
         cmd.append(prompt)
     try:
-        p = subprocess.run(cmd, cwd=wt, capture_output=True, text=True, timeout=cfg["agent_timeout_sec"])
+        p = subprocess.run(cmd, cwd=wt, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=cfg["agent_timeout_sec"])
     except subprocess.TimeoutExpired:
         return False, "timed out", None, None
     if agent == "claude":
@@ -188,7 +190,8 @@ def main():
             tail = f"{demo} was not created"
 
         rec = {"tag": tag, "treatment": a.treatment, "trial": a.trial, "domain": d, "skill_idx": s,
-               "domain_key": key, "skill": skill, "agent": agent, "model": cfg["model"] if agent == "claude" else (cfg.get("codex_model") or "codex-default"), "seconds": round(time.time() - t0),
+               "domain_key": key, "skill": skill, "agent": agent, "model": cfg["model"] if agent == "claude" else (cfg.get("codex_model") or "codex-default"),
+               "effort": None if agent == "claude" else (cfg.get("codex_effort") or "default"), "seconds": round(time.time() - t0),
                "cost_usd_est": cost, "usage": usage,
                "demo": demo, "demo_ok": ok, "demo_tail": tail,
                "import_violations": import_violations(wt, changed, tcfg["library"]),

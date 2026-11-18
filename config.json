@@ -1,13 +1,14 @@
 {
   "_comment": "Edit here, not in the scripts. domain_order fixes what domain1/2/3 mean in tag names. agent: claude or codex (override per run with --agent). Use ONE agent for the whole experiment.",
-  "agent": "claude",
+  "agent": "codex",
   "domain_order": [
     "marketing",
     "telco",
     "nasa93"
   ],
   "model": "sonnet",
-  "codex_model": "",
+  "codex_model": "gpt-6.2-sol",
+  "codex_effort": "low",
   "worktree_root": "/tmp/shrinking-runs",
   "agent_timeout_sec": 1800,
   "demo_timeout_sec": 300,
