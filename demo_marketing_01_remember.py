@@ -15,8 +15,8 @@ COMPLAINT = "COMPLAIN-"
 RESPONSE = "RESPONSE+"
 
 
-def read_customers():
-    with DATA.open(newline="", encoding="utf-8-sig") as source:
+def read_customers(path=DATA):
+    with path.open(newline="", encoding="utf-8-sig") as source:
         reader = csv.DictReader(source)
         columns = [name for name in reader.fieldnames if not name.endswith("X")]
         return [
