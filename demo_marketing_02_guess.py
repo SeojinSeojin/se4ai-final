@@ -11,15 +11,15 @@ PAST_CAMPAIGNS = tuple(f"ACCEPTEDCMP{i}" for i in range(1, 6))
 NEIGHBORS = 50
 
 
-def predict(profile, customers, features, outcomes):
+def nearest_customers(profile, customers, features, outcomes):
     eligible = [
-        row for _, row in customers
+        (line, row) for line, row in customers
         if all(row[target] is not None for target in outcomes)
     ]
     # Use only inputs available for this customer, scaled using historical rows.
     scales = {}
     for name in features:
-        values = [row[name] for row in eligible if row[name] is not None]
+        values = [row[name] for _, row in eligible if row[name] is not None]
         if profile[name] is not None and len(values) > 1:
             scale = pstdev(values)
             if scale:
@@ -32,7 +32,11 @@ def predict(profile, customers, features, outcomes):
             for name, scale in scales.items()
         )
 
-    similar = nsmallest(NEIGHBORS, eligible, key=distance)
+    return nsmallest(NEIGHBORS, eligible, key=lambda customer: distance(customer[1]))
+
+
+def predict(profile, customers, features, outcomes):
+    similar = [row for _, row in nearest_customers(profile, customers, features, outcomes)]
     return [mean(row[target] for row in similar) for target in outcomes], len(similar)
 
 
