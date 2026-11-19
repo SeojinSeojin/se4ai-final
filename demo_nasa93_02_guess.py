@@ -12,7 +12,7 @@ from sklearn.preprocessing import OneHotEncoder
 from demo_nasa93_01_remember import BUGS, DATA, EFFORT, SIZE
 
 
-def main():
+def load_projects():
     projects = pd.read_csv(DATA, na_values="?", skipinitialspace=True)
     ratings = [
         name for name in projects
@@ -22,17 +22,25 @@ def main():
         lambda column: column.str.strip().replace("?", pd.NA).fillna("unknown")
     )
     inputs = [SIZE, *ratings]
-    targets = [EFFORT, BUGS]
-    train, test = train_test_split(
-        projects.dropna(subset=targets), test_size=0.25, random_state=42
-    )
-    model = make_pipeline(
+    return projects, inputs
+
+
+def make_estimator(inputs):
+    return make_pipeline(
         ColumnTransformer([
             ("size", SimpleImputer(strategy="median"), [SIZE]),
-            ("ratings", OneHotEncoder(handle_unknown="ignore"), ratings),
+            ("ratings", OneHotEncoder(handle_unknown="ignore"), inputs[1:]),
         ]),
         RandomForestRegressor(random_state=42),
     )
+
+
+def main():
+    projects, inputs = load_projects()
+    train, test = train_test_split(
+        projects.dropna(subset=[EFFORT, BUGS]), test_size=0.25, random_state=42
+    )
+    model = make_estimator(inputs)
     # Fit separately so the scale of one outcome cannot dominate the other.
     example = test.dropna(subset=[SIZE]).iloc[[0]]
     print(f"Example proposal assuming {example[SIZE].iloc[0]:g} thousand lines of code")
