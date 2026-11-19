@@ -168,3 +168,12 @@ def surprise(X, ys, i, k=10):
     s = pstdev(near)
     return (m, (ys[i] - m) / (s + 1))
 
+def compare(xs, ys): 
+    delta = cliffs(xs, ys)
+    p = perm_test(xs, ys)
+    wins = 0
+    for a, b in zip(xs, ys): 
+        if a > b: 
+            wins += 1
+    return (delta, effect(delta), p, wins)
+
