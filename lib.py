@@ -144,3 +144,11 @@ def shortlist(X, y, pool, budget, size, seed=1, smart=True, start=20, batch=10, 
     rest.sort(key=lambda i: -mean(y[j] for j in neighbors(X, i, known, k)))
     return ((sure + rest)[:size], known)
 
+def twin_gaps(X, names, i, targets, top=3): 
+    j = neighbors(X, i, targets, 1)[0]
+    gaps = []
+    for k in range(len(names)): 
+        gaps.append((names[k], abs(X[i][k] - X[j][k])))
+    gaps.sort(key=lambda g: (g[1], g[0]), reverse=True)
+    return (j, gaps[:top])
+
