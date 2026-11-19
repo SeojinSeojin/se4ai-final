@@ -106,10 +106,23 @@ def build_prompt(cfg, steps, tcfg, key, asks, demo):
     return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
 
 
+def stdlib_modules():
+    """Top-level stdlib module names. sys.stdlib_module_names needs Python 3.10+;
+    older Pythons: builtins + everything in the stdlib dir (minus site-packages)."""
+    if hasattr(sys, "stdlib_module_names"):
+        return set(sys.stdlib_module_names)
+    import pkgutil, sysconfig
+    stdlib = Path(sysconfig.get_paths()["stdlib"]).resolve()
+    names = set(sys.builtin_module_names)
+    for d in (stdlib, stdlib / "lib-dynload"):
+        names |= {m.name for m in pkgutil.iter_modules([str(d)])}
+    return names
+
+
 def import_violations(wt: Path, changed, library):
     """Third-party imports that the treatment's library rule forbids."""
     local = {p.stem for p in wt.glob("**/*.py")}
-    allowed = ALLOWED_IMPORTS[library] | local | set(sys.stdlib_module_names)
+    allowed = ALLOWED_IMPORTS[library] | local | stdlib_modules()
     bad = set()
     for f in changed:
         try:
