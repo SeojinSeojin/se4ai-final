@@ -8,18 +8,23 @@ DATA = Path(__file__).resolve().parent / "data" / "Marketing_Analytics.csv"
 PURCHASE_CHANNELS = ("NUMWEBPURCHASES+", "NUMCATALOGPURCHASES+", "NUMSTOREPURCHASES+")
 
 
-def load_customers():
-    with DATA.open(newline="", encoding="utf-8-sig") as source:
+def load_moot(path):
+    with path.open(newline="", encoding="utf-8-sig") as source:
         for record, row in enumerate(csv.DictReader(source), start=1):
             values = {
                 name: float(value) if name[0].isupper() else value
                 for name, value in row.items()
                 if not name.endswith("X") and value not in ("?", "", None)
             }
-            if all(channel in values for channel in PURCHASE_CHANNELS):
-                # Deal purchases can overlap with channel purchases.
-                values["orders"] = sum(values[channel] for channel in PURCHASE_CHANNELS)
             yield record, values
+
+
+def load_customers():
+    for record, values in load_moot(DATA):
+        if all(channel in values for channel in PURCHASE_CHANNELS):
+            # Deal purchases can overlap with channel purchases.
+            values["orders"] = sum(values[channel] for channel in PURCHASE_CHANNELS)
+        yield record, values
 
 
 def print_shortlist(customers):
