@@ -36,6 +36,7 @@ def review(history, size, staff_limit, defect_limit):
     print(f"  {advice} — {label}.")
     print(f"    Estimate {effort:,} staff-months and {defects:,} defects. "
           f"Typical misses were {effort_miss:,.0f} staff-months and {defect_miss:,.0f} defects.")
+    return advice
 
 
 def report_stability(history, panel):

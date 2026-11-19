@@ -10,14 +10,18 @@ from sklearn.tree import DecisionTreeRegressor
 from demo_marketing_01_remember import load_customers
 
 
+def size_model():
+    return DecisionTreeRegressor(
+        criterion="absolute_error", max_leaf_nodes=4, min_samples_leaf=10,
+        random_state=42,
+    )
+
+
 def estimate(projects, target, size):
     history = projects.dropna(subset=["Kloc", target])
     sizes = history[["Kloc"]].to_numpy()
     outcomes = history[target]
-    model = DecisionTreeRegressor(
-        criterion="absolute_error", max_leaf_nodes=4, min_samples_leaf=10,
-        random_state=42,
-    )
+    model = size_model()
     folds = KFold(n_splits=5, shuffle=True, random_state=42)
     held_out = cross_val_predict(model, sizes, outcomes, cv=folds)
     error = median_absolute_error(outcomes, held_out)
