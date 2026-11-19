@@ -85,5 +85,6 @@ def website_browsers(header, rows):
     print(f"(If the MNT*/NUM* columns had been left in, the list would have been topped by {LABELS[trap[0][0]]} at delta {trap[0][3]:+.2f}, {LABELS[trap[1][0]]} {trap[1][3]:+.2f} and {LABELS[trap[2][0]]} {trap[2][3]:+.2f} -- but those columns just restate 'buys little', which is how the two groups were defined in the first place.)")
     print(f"website_browsers = heavy visitor is NUMWEBVISITSMONTH+ >= {visit_cut:g} (top 25%); browser is web+catalog+store purchases <= {buy_cut:g} (bottom 25% of all customers); MNT*, NUM* and Z_* left out because they only repeat 'buys little'")
 
-ignored_campaign(header, rows)
-website_browsers(header, rows)
+if __name__ == "__main__":
+    ignored_campaign(header, rows)
+    website_browsers(header, rows)

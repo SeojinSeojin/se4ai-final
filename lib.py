@@ -120,3 +120,10 @@ def contrast(header, rows, a, b, names):
         res.append((name, mean(xa), mean(xb), cliffs(xa, xb)))
     return sorted(res, key=lambda r: abs(r[3]), reverse=True)
 
+def reasons(header, rows, i, res, top=8): 
+    out = []
+    for name, ma, mb, d in res[:top]: 
+        x = rows[i][header.index(name)]
+        out.append((name, x, ma, mb, 'a' if abs(x - ma) < abs(x - mb) else 'b'))
+    return out
+
