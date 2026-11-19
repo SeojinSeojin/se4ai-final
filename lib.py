@@ -90,3 +90,18 @@ def percentile(xs, p):
     s = sorted(xs)
     return s[int(p * len(s))]
 
+def signup_cols(header): 
+    names = ['INCOME', 'KIDHOME', 'TEENHOME', 'AGE']
+    return names + [n for n in header if n.startswith('MARITAL_') or n.startswith('EDUCATION_')]
+
+def steady(checks, eps=0.05, patience=3): 
+    calm = 0
+    for at, changed in checks: 
+        if changed <= eps: 
+            calm += 1
+            if calm >= patience: 
+                return at
+        else: 
+            calm = 0
+    return None
+
