@@ -53,7 +53,7 @@ def no_memory_file_above(agent, path: Path):
 
 
 def call_agent(agent, cfg, prompt, wt):
-    """One fresh headless session. Returns (ok, error_text, cost_usd, usage)."""
+    """One fresh headless session. Returns (ok, diagnostics, cost_usd, usage)."""
     if agent == "claude":
         cmd = ["claude", "-p", prompt, "--model", cfg["model"], "--output-format", "json",
                "--allowedTools", *cfg["allowed_tools"]]
@@ -75,7 +75,7 @@ def call_agent(agent, cfg, prompt, wt):
         ok = p.returncode == 0 and not out.get("is_error")
         return ok, f"{out.get('result', '')}\n{p.stderr[-800:]}", out.get("total_cost_usd"), out.get("usage")
     # codex: JSONL events, one per line
-    usage, errors = None, []
+    usage, errors, diagnostics = None, [], []
     for line in p.stdout.splitlines():
         try:
             ev = json.loads(line)
@@ -86,8 +86,14 @@ def call_agent(agent, cfg, prompt, wt):
         kind = str(ev.get("type", ""))
         if "error" in kind or "failed" in kind:
             errors.append(json.dumps(ev)[:500])
+        if kind == "item.completed":
+            item = ev.get("item", {})
+            if item.get("type") == "agent_message":
+                diagnostics.append(item.get("text", "")[-1500:])
+            elif item.get("type") == "command_execution" and item.get("exit_code") not in (None, 0):
+                diagnostics.append(f"{item.get('command', '')[:500]}\n{item.get('aggregated_output', '')[-800:]}")
     ok = p.returncode == 0 and not errors
-    return ok, "\n".join(errors) + "\n" + p.stderr[-800:], None, usage
+    return ok, "\n".join([*errors, *diagnostics[-5:], p.stderr[-800:]]).strip(), None, usage
 
 
 def build_prompt(cfg, steps, tcfg, key, asks, demo):
@@ -156,6 +162,22 @@ def main():
         git("worktree", "add", str(wt), branch) if exists else \
             git("worktree", "add", "-b", branch, str(wt), tcfg["base"])
     existing = set(git("tag", "--list", f"{branch}-*").split())
+    if agent == "codex" and sys.platform == "linux" and any(
+        d <= a.domains and tag_name(a.treatment, a.trial, d, s) not in existing
+        for d, s, *_ in plan(cfg, steps)
+    ):
+        try:
+            probe = subprocess.run(
+                ["codex", "sandbox", "-c", 'sandbox_mode="workspace-write"', "--",
+                 sys.executable, "-c",
+                 "import tempfile; tempfile.TemporaryFile(dir='.').close()"],
+                cwd=wt, capture_output=True, text=True, timeout=30,
+            )
+        except subprocess.TimeoutExpired:
+            sys.exit(f"Codex sandbox write check timed out in {wt}. No agent call was made.")
+        if probe.returncode != 0:
+            sys.exit(f"Codex sandbox write check failed in {wt}. No agent call was made.\n"
+                     f"{(probe.stdout + probe.stderr).strip()}")
 
     for d, s, key, skill, asks in plan(cfg, steps):
         if d > a.domains: break
@@ -170,22 +192,20 @@ def main():
         ok_call, err, cost, usage = call_agent(agent, cfg, prompt, wt)
         if not ok_call:
             sys.exit(f"{agent} failed on {tag}. Nothing tagged. Fix the cause, then re-run to resume.\n{err.strip()}")
+        if not (wt / demo).is_file():
+            sys.exit(f"{agent} did not create {demo} in {wt}. Nothing tagged for {tag}.\n{err.strip()}")
 
         git("add", "-A", cwd=wt)
         git("commit", "-q", "--allow-empty", "-m", f"{tag}: {skill}", cwd=wt)
         git("tag", tag, cwd=wt)
         changed = [f for f in git("diff", "--name-only", "HEAD~1", "HEAD", cwd=wt).split() if f.endswith(".py")]
 
-        ok, tail = False, ""
-        if (wt / demo).exists():
-            try:
-                r = subprocess.run([sys.executable, demo], cwd=wt, capture_output=True, text=True,
-                                   timeout=cfg["demo_timeout_sec"])
-                ok, tail = r.returncode == 0, (r.stdout + r.stderr)[-800:]
-            except subprocess.TimeoutExpired:
-                tail = "demo timed out"
-        else:
-            tail = f"{demo} was not created"
+        try:
+            r = subprocess.run([sys.executable, demo], cwd=wt, capture_output=True, text=True,
+                               timeout=cfg["demo_timeout_sec"])
+            ok, tail = r.returncode == 0, (r.stdout + r.stderr)[-800:]
+        except subprocess.TimeoutExpired:
+            ok, tail = False, "demo timed out"
 
         rec = {"tag": tag, "treatment": a.treatment, "trial": a.trial, "domain": d, "skill_idx": s,
                "domain_key": key, "skill": skill, "agent": agent, "model": cfg["model"] if agent == "claude" else (cfg.get("codex_model") or "codex-default"), "seconds": round(time.time() - t0),
