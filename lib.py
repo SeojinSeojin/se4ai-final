@@ -127,3 +127,20 @@ def reasons(header, rows, i, res, top=8):
         out.append((name, x, ma, mb, 'a' if abs(x - ma) < abs(x - mb) else 'b'))
     return out
 
+def shortlist(X, y, pool, budget, size, seed=1, smart=True, start=20, batch=10, k=5): 
+    r = random.Random(seed)
+    rest = list(pool)
+    r.shuffle(rest)
+    known = rest[:start]
+    rest = rest[start:]
+    while len(known) < budget: 
+        if smart: 
+            rest.sort(key=lambda i: -mean(y[j] for j in neighbors(X, i, known, k)))
+        else: 
+            r.shuffle(rest)
+        known = known + rest[:batch]
+        rest = rest[batch:]
+    sure = [j for j in known if y[j] == 1]
+    rest.sort(key=lambda i: -mean(y[j] for j in neighbors(X, i, known, k)))
+    return ((sure + rest)[:size], known)
+
