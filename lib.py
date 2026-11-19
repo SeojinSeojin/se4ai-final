@@ -51,3 +51,42 @@ def split(n, fac=0.8, seed=1):
 def neighbors(X, i, pool, k=5): 
     return sorted(pool, key=lambda j: dist(X[i], X[j]))[:k]
 
+
+def cliffs(xs, ys): 
+    gt = 0
+    lt = 0
+    for x in xs: 
+        for y in ys: 
+            if x > y: 
+                gt += 1
+            elif x < y: 
+                lt += 1
+    return (gt - lt) / (len(xs) * len(ys))
+
+def effect(d): 
+    d = abs(d)
+    if d < 0.147: 
+        return 'negligible'
+    elif d < 0.33: 
+        return 'small'
+    elif d < 0.474: 
+        return 'medium'
+    else: 
+        return 'large'
+
+def perm_test(xs, ys, reps=1000, seed=1): 
+    obs = abs(mean(xs) - mean(ys))
+    pool = xs + ys
+    n = len(xs)
+    rng = random.Random(seed)
+    hits = 0
+    for _ in range(reps): 
+        rng.shuffle(pool)
+        if abs(mean(pool[:n]) - mean(pool[n:])) >= obs: 
+            hits += 1
+    return hits / reps
+
+def percentile(xs, p): 
+    s = sorted(xs)
+    return s[int(p * len(s))]
+
