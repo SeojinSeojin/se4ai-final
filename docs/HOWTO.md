@@ -40,21 +40,30 @@ If it stops (usage limit), run the same command again later. It continues where 
 
 ## 4. T7 (by hand)
 
-Everyone hand-writes the full T7 (all 3 domains). Each person uses their own trial number:
+T7 is one hand-written run, done as a relay on a single branch, one domain per person, in domain order:
 
-| Trial | Who |
-|---|---|
-| `treatment7-trial1` | Lunxiao |
+| Branch | Domain | Who | Status |
+|---|---|---|---|
+| `codex-low/treatment7-trial1` | 1 marketing | Lunxiao | done (10 tags) |
+| `codex-low/treatment7-trial1` | 2 telco | | |
+| `codex-low/treatment7-trial1` | 3 nasa93 | | |
 
-Add yourself to the table before you start, then (replace `<N>` with your number):
+T7 is written by hand, not by Codex. It lives under the `codex-low/` prefix only so that `python harness/measure.py --prefix codex-low` measures T1–T7 together.
+
+Continue on the shared branch (do not start a new one, or cross-domain reuse is lost):
 
 ```bash
-git worktree add -b treatment7-trial<N> ../t7 base-plain && cd ../t7
+git fetch origin
+git worktree add ../t7 codex-low/treatment7-trial1 && cd ../t7
 ```
 
-Use a folder outside `/tmp` (macOS clears it on reboot). Steps are in `prompts/steps.json`, in domain order marketing → telco → nasa93.
-For each step: write the code, then `bash <repo>/harness/tag_manual.sh <domain> <step>` from inside your T7 folder.
-The trial number comes from your branch name. Push when done.
+Use a folder outside `/tmp` (macOS clears it on reboot). Steps are in `prompts/steps.json`.
+Reuse is expected: import from `lib.py` and earlier demos. Only `*.py` lines count, so keep notes and scratch scripts out of this folder (`tag_manual.sh` commits everything in it).
+For each step: write the code, then `bash <repo>/harness/tag_manual.sh <domain> <step>` from inside your T7 folder. Push the branch and its tags when your domain is done:
+
+```bash
+git push origin codex-low/treatment7-trial1 'refs/tags/codex-low/treatment7-trial1-*:refs/tags/codex-low/treatment7-trial1-*'
+```
 
 ## 5. Results
 
