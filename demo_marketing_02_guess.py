@@ -13,22 +13,31 @@ OUTREACH = SIGNUP + (
 CHANNEL_NAMES = dict(zip(PURCHASE_CHANNELS, ("online", "by catalog", "in store")))
 
 
-def predict_from_neighbors(training, features, targets, neighbors=30):
+def find_neighbors(training, features, neighbors=30):
     scales = {}
     for name in features:
         known = [row[name] for row in training if name in row]
         if known:
             scales[name] = max(known) - min(known) or 1
 
-    def predict(customer):
+    def closest(customer):
         def distance(row):
             return sum(
                 min(abs(row[name] - customer[name]) / span, 1) if name in row else 1
                 for name, span in scales.items() if name in customer
             )
 
-        closest = sorted(training, key=distance)[:neighbors]
-        return tuple(mean(row[target] for row in closest) for target in targets)
+        return sorted(training, key=distance)[:neighbors]
+
+    return closest
+
+
+def predict_from_neighbors(training, features, targets, neighbors=30):
+    closest = find_neighbors(training, features, neighbors)
+
+    def predict(customer):
+        matches = closest(customer)
+        return tuple(mean(row[target] for row in matches) for target in targets)
 
     return predict
 
