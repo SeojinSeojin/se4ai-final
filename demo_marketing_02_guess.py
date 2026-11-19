@@ -13,10 +13,11 @@ OUTREACH = (*SIGNUP, "RECENCY", "CUSTOMER_DAYS+", *CHANNELS,
             "ACCEPTEDCMP1", "ACCEPTEDCMP2", "ACCEPTEDCMP3", "ACCEPTEDCMP4", "ACCEPTEDCMP5")
 
 
-def estimate(training, customer, features, target):
+def nearest_customers(training, customer, features, target):
+    """Return the historical rows used to estimate the target."""
     eligible = [row for row in training if row.get(target) is not None]
     if not eligible:
-        return None
+        return []
 
     scales = {}
     for name in features:
@@ -32,8 +33,12 @@ def estimate(training, customer, features, target):
         return mean(differences) if differences else float("inf")
 
     comparable = [row for row in eligible if any(row.get(name) is not None for name in scales)]
-    neighbors = nsmallest(25, comparable, key=distance) if comparable else eligible
-    return mean(row[target] for row in neighbors)
+    return nsmallest(25, comparable, key=distance) if comparable else eligible
+
+
+def estimate(training, customer, features, target):
+    neighbors = nearest_customers(training, customer, features, target)
+    return mean(row[target] for row in neighbors) if neighbors else None
 
 
 def main():
