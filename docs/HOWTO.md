@@ -40,12 +40,21 @@ If it stops (usage limit), run the same command again later. It continues where 
 
 ## 4. T7 (by hand)
 
+Everyone hand-writes the full T7 (all 3 domains). Each person uses their own trial number:
+
+| Trial | Who |
+|---|---|
+| `treatment7-trial1` | Lunxiao |
+
+Add yourself to the table before you start, then (replace `<N>` with your number):
+
 ```bash
-git worktree add -b treatment7-trial1 /tmp/t7 base-plain && cd /tmp/t7
+git worktree add -b treatment7-trial<N> ../t7 base-plain && cd ../t7
 ```
 
-For each step (`--dry-run` lists them): write the code, then
-`bash <repo>/harness/tag_manual.sh <domain> <step>`. Push when done.
+Use a folder outside `/tmp` (macOS clears it on reboot). Steps are in `prompts/steps.json`, in domain order marketing → telco → nasa93.
+For each step: write the code, then `bash <repo>/harness/tag_manual.sh <domain> <step>` from inside your T7 folder.
+The trial number comes from your branch name. Push when done.
 
 ## 5. Results
 
