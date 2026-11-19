@@ -16,15 +16,26 @@ NEIGHBORS = 35
 
 
 def estimate_from(training, fields, targets):
-    known = [customer for _, customer in training
+    find_similar = similar_customers(training, fields, targets)
+
+    def predict(profile):
+        similar = find_similar(profile)
+        return tuple(mean(customer[target] for _, customer in similar) for target in targets)
+
+    return predict
+
+
+def similar_customers(training, fields, targets):
+    """Build a lookup that returns the historical rows behind an estimate."""
+    known = [(row, customer) for row, customer in training
              if all(customer[target] is not None for target in targets)]
     scales = {}
     for field in fields:
-        values = [customer[field] for customer in known if customer[field] is not None]
+        values = [customer[field] for _, customer in known if customer[field] is not None]
         if values and max(values) > min(values):
             scales[field] = max(values) - min(values)
 
-    def predict(profile):
+    def find_similar(profile):
         available = [(field, profile[field], scale) for field, scale in scales.items()
                      if profile.get(field) is not None]
 
@@ -34,10 +45,9 @@ def estimate_from(training, fields, targets):
                 for field, value, scale in available
             )
 
-        similar = nsmallest(NEIGHBORS, known, key=distance) if available else known
-        return tuple(mean(customer[target] for customer in similar) for target in targets)
+        return nsmallest(NEIGHBORS, known, key=lambda item: distance(item[1])) if available else known
 
-    return predict
+    return find_similar
 
 
 def main():
