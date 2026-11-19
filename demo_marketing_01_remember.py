@@ -9,12 +9,17 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 
-def main():
+def load_customers():
     path = Path(__file__).with_name("data") / "Marketing_Analytics.csv"
     customers = pd.read_csv(path, na_values="?")
     customers.index += 2  # The header is line 1.
     customers = customers.loc[:, ~customers.columns.str.endswith("X")]
     customers.columns = customers.columns.str.rstrip("+-")
+    return customers
+
+
+def main():
+    customers = load_customers()
 
     channels = ["NUMWEBPURCHASES", "NUMCATALOGPURCHASES", "NUMSTOREPURCHASES"]
     customers["Purchases"] = customers[channels].sum(axis=1, min_count=len(channels))
