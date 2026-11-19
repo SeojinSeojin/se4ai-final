@@ -105,3 +105,18 @@ def steady(checks, eps=0.05, patience=3):
             calm = 0
     return None
 
+def purchases(header, rows): 
+    web = col(header, rows, 'NUMWEBPURCHASES+')
+    catalog = col(header, rows, 'NUMCATALOGPURCHASES+')
+    store = col(header, rows, 'NUMSTOREPURCHASES+')
+    return [w + c + s for w, c, s in zip(web, catalog, store)]
+
+def contrast(header, rows, a, b, names): 
+    res = []
+    for name in names: 
+        values = col(header, rows, name)
+        xa = [values[i] for i in a]
+        xb = [values[i] for i in b]
+        res.append((name, mean(xa), mean(xb), cliffs(xa, xb)))
+    return sorted(res, key=lambda r: abs(r[3]), reverse=True)
+
