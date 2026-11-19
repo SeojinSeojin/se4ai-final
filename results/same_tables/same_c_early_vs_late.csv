@@ -1,0 +1,7 @@
+treatment,domain,median_early,median_late,same,verdict
+T5 ezr,marketing,574,615,False,flat/rises
+T5 ezr,telco,592,613,False,flat/rises
+T5 ezr,nasa93,569,657,False,flat/rises
+T6 ezr+reuse,marketing,421,459,False,flat/rises
+T6 ezr+reuse,telco,424,474,False,flat/rises
+T6 ezr+reuse,nasa93,392,495,False,flat/rises

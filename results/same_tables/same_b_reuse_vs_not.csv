@@ -1,0 +1,5 @@
+pair,domain,median_no_reuse,median_reuse,same
+T5 ezr vs T6 ezr+reuse,all,3589,2659,False
+T5 ezr vs T6 ezr+reuse,marketing,1199,881,False
+T5 ezr vs T6 ezr+reuse,telco,1185,886,False
+T5 ezr vs T6 ezr+reuse,nasa93,1230,868,False

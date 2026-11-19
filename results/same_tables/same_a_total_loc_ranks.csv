@@ -1,0 +1,17 @@
+domain,treatment,rank,median_new_loc,n
+all,T6 ezr+reuse,0,2659,10
+all,T2 plain+reuse,1,2772,1
+all,T5 ezr,2,3589,10
+all,T1 plain,3,4226,1
+marketing,T6 ezr+reuse,0,881,10
+marketing,T2 plain+reuse,1,973,1
+marketing,T5 ezr,2,1199,10
+marketing,T1 plain,3,1458,1
+nasa93,T6 ezr+reuse,0,868,10
+nasa93,T2 plain+reuse,1,874,1
+nasa93,T5 ezr,2,1230,10
+nasa93,T1 plain,3,1491,1
+telco,T6 ezr+reuse,0,886,10
+telco,T2 plain+reuse,1,925,1
+telco,T5 ezr,2,1185,10
+telco,T1 plain,3,1277,1

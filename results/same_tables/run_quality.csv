@@ -1,0 +1,5 @@
+,steps,demo_ok_pct,violations
+T1 plain,30,0.0,0
+T2 plain+reuse,30,0.0,0
+T5 ezr,300,100.0,0
+T6 ezr+reuse,300,100.0,0
