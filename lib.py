@@ -1,4 +1,6 @@
 import csv
+import math
+import random
 
 def read_csv(path): 
     with open(path, 'r') as f:
@@ -32,3 +34,20 @@ def norm(values):
 def mean(xs): 
     present = [x for x in xs if x is not None]
     return sum(present) / len(present) if present else 0
+
+def vectors(header, rows, names): 
+    cols = [norm(col(header, rows, name)) for name in names]
+    return [list(v) for v in zip(*cols)]
+
+def dist(a, b): 
+    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+
+def split(n, fac=0.8, seed=1): 
+    idx = list(range(n))
+    random.Random(seed).shuffle(idx)
+    cut = int(n * fac)
+    return (idx[:cut], idx[cut:])
+
+def neighbors(X, i, pool, k=5): 
+    return sorted(pool, key=lambda j: dist(X[i], X[j]))[:k]
+
