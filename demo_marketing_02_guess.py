@@ -16,24 +16,31 @@ CHANNELS = ("in store", "online", "by catalog")
 NEIGHBORS = 25
 
 
-def predictions(names, train, test, features, target):
-    """Yield record number, observed outcome, and average neighbor outcome."""
+def neighbor_matches(names, train, test, features, target):
+    """Yield each test record and its closest reference records with known outcomes."""
     feature_indices = [names.index(name) for name in features]
     target_index = names.index(target)
-    reference = [(tuple(row[i] for i in feature_indices), row[target_index])
-                 for _, row in train if row[target_index] != "?"]
+    reference = [(tuple(row[i] for i in feature_indices), record, row)
+                 for record, row in train if row[target_index] != "?"]
     # Use the selected fields as inputs, even if MOOT marks them as goals.
     table = ezr.Tbl(chain(
         [[name.rstrip("+-") for name in features]],
-        (inputs for inputs, _ in reference),
+        (inputs for inputs, _, _ in reference),
     ))
     for record, row in test:
         inputs = tuple(row[i] for i in feature_indices)
         neighbors = nsmallest(
             NEIGHBORS, reference,
-            key=lambda pair: ezr.xdist(table, inputs, pair[0]),
+            key=lambda match: ezr.xdist(table, inputs, match[0]),
         )
-        yield record, row[target_index], mean(outcome for _, outcome in neighbors)
+        yield record, row, [(number, past) for _, number, past in neighbors]
+
+
+def predictions(names, train, test, features, target):
+    """Yield record number, observed outcome, and average neighbor outcome."""
+    target_index = names.index(target)
+    for record, row, neighbors in neighbor_matches(names, train, test, features, target):
+        yield record, row[target_index], mean(past[target_index] for _, past in neighbors)
 
 
 def main():
