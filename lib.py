@@ -1,6 +1,7 @@
 import csv
 import math
 import random
+from statistics import pstdev
 
 def read_csv(path): 
     with open(path, 'r') as f:
@@ -151,4 +152,19 @@ def twin_gaps(X, names, i, targets, top=3):
         gaps.append((names[k], abs(X[i][k] - X[j][k])))
     gaps.sort(key=lambda g: (g[1], g[0]), reverse=True)
     return (j, gaps[:top])
+
+def dup_groups(rows, ignore=()):
+    seen = {}
+    for i in range(len(rows)):
+        key = tuple(v for k, v in enumerate(rows[i]) if k not in ignore)
+        seen.setdefault(key, []).append(i)
+    return [g for g in seen.values() if len(g) > 1]
+
+def surprise(X, ys, i, k=10): 
+    pool = [j for j in range(len(X)) if j != i]
+    nb = neighbors(X, i, pool, k)
+    near = [ys[j] for j in nb]
+    m = mean(near)
+    s = pstdev(near)
+    return (m, (ys[i] - m) / (s + 1))
 
