@@ -10,8 +10,8 @@ CHANNELS = ("NUMWEBPURCHASES+", "NUMCATALOGPURCHASES+", "NUMSTOREPURCHASES+")
 FEATURES = ("RECENCY", *CHANNELS, "MNTTOTAL")
 
 
-def read_customers():
-    with DATA.open(newline="", encoding="utf-8-sig") as source:
+def read_customers(path=None):
+    with (DATA if path is None else path).open(newline="", encoding="utf-8-sig") as source:
         for line, row in enumerate(csv.DictReader(source), start=2):
             yield line, {
                 name: None if value == "?" else float(value) if name[0].isupper() else value
