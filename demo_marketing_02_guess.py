@@ -16,6 +16,15 @@ CHANNELS = (
 NEIGHBORS = 50
 
 
+def nearest(table, query):
+    """Find similar rows using the available comparison fields."""
+    fields = [col for col in table.x if query[col.at] != "?" and col.n]
+    if not fields:
+        return []
+    comparison = ezr.o(x=fields)
+    return nsmallest(NEIGHBORS, table.rows, key=lambda row: ezr.xdist(comparison, query, row))
+
+
 def estimate(header, history, customer, inputs, targets):
     positions = [header.index(name) for name in (*inputs, *targets)]
     names = [name.rstrip("+-") for name in inputs]
@@ -25,13 +34,7 @@ def estimate(header, history, customer, inputs, targets):
         return [row[i] for i in positions]
 
     table = ezr.Tbl(chain([names], map(project, history)))
-    query = project(customer)
-    # Compare only the input fields available for this customer.
-    table.x = [col for col in table.x if query[col.at] != "?" and col.n]
-    neighbors = (
-        nsmallest(NEIGHBORS, table.rows, key=lambda row: ezr.xdist(table, query, row))
-        if table.x else table.rows
-    )
+    neighbors = nearest(table, project(customer)) or table.rows
     return [
         ezr.mid(col) if col.n else None
         for col in ezr.clone(table, neighbors).y
