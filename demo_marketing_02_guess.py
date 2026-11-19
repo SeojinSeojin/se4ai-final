@@ -14,23 +14,29 @@ CAMPAIGN = (*SIGNUP, "RECENCY", "MNTTOTAL", "MNTWINES", "CUSTOMER_DAYS",
             "ACCEPTEDCMP5")
 
 
-def estimate(names, history, customer, features, outcomes):
-    """Average known outcomes from the nearest customers on the given features."""
+def nearest(names, history, customer, features, outcomes):
+    """Return the fitted table and nearest rows with their history positions."""
     columns = {name.rstrip("+-"): at for at, name in enumerate(names)}
     inputs = [columns[name] for name in features if customer[columns[name]] != "?"]
     targets = [names.index(name) for name in outcomes]
     indices = inputs + targets
 
-    def project(row):
-        return [row[at] for at in indices]
-
     # Customer days is a goal in the source, but known before a campaign call.
-    header = [names[at].rstrip("+-") for at in inputs] + list(outcomes)
-    training = ezr.Tbl(chain([header], (project(row) for row in history
-                                       if all(row[at] != "?" for at in targets))))
+    header = [names[at].rstrip("+-") for at in inputs] + list(outcomes) + ["PositionX"]
+    training = ezr.Tbl(chain([header], (
+        [*(row[at] for at in indices), position]
+        for position, row in enumerate(history)
+        if all(row[at] != "?" for at in targets)
+    )))
     query = [customer[at] for at in inputs] + ["?"] * len(targets)
     nearby = nsmallest(NEIGHBORS, training.rows,
                        key=lambda row: ezr.xdist(training, query, row))
+    return training, nearby
+
+
+def estimate(names, history, customer, features, outcomes):
+    """Average known outcomes from the nearest customers on the given features."""
+    training, nearby = nearest(names, history, customer, features, outcomes)
     averages = ezr.mids(ezr.clone(training, nearby))
     return [averages[col.at] for col in training.y], len(nearby)
 
