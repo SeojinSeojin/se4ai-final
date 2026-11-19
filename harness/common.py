@@ -6,6 +6,15 @@ ROOT = Path(__file__).resolve().parent.parent
 TAG_RE = re.compile(r"^treatment(\d+)-trial(\d+)-domain(\d+)-skill(\d+)$")
 
 
+def pfx(prefix):
+    """Experiment prefix as a name part: "" (default experiment) or "<prefix>/"."""
+    return f"{prefix.strip('/')}/" if prefix else ""
+
+
+def tag_re(prefix=""):
+    return re.compile("^" + re.escape(pfx(prefix)) + TAG_RE.pattern[1:])
+
+
 def load_config():
     return json.loads((ROOT / "config.json").read_text())
 
@@ -14,12 +23,12 @@ def load_steps():
     return json.loads((ROOT / "prompts" / "steps.json").read_text())
 
 
-def tag_name(t, r, d, s):
-    return f"treatment{t}-trial{r}-domain{d}-skill{s}"
+def tag_name(t, r, d, s, prefix=""):
+    return f"{pfx(prefix)}treatment{t}-trial{r}-domain{d}-skill{s}"
 
 
-def branch_name(t, r):
-    return f"treatment{t}-trial{r}"
+def branch_name(t, r, prefix=""):
+    return f"{pfx(prefix)}treatment{t}-trial{r}"
 
 
 def plan(cfg, steps):

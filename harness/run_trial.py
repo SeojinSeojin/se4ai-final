@@ -6,6 +6,8 @@ Usage:
   python harness/run_trial.py --treatment 2 --trial 1 --domains 1    # pilot: first domain only
   python harness/run_trial.py --treatment 2 --trial 1 --dry-run      # print prompts, call nothing
   python harness/run_trial.py --treatment 2 --trial 1 --agent codex  # use Codex CLI instead of Claude Code
+  python harness/run_trial.py --treatment 2 --trial 1 --prefix exp2  # separate experiment: branch exp2/treatment2-trial1,
+                                                                     # tags exp2/..., log results/logs/exp2/
 
 Re-running the same command resumes after the last tag (e.g. after a usage limit).
 """
@@ -132,21 +134,23 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--allow-api-key", action="store_true")
     ap.add_argument("--agent", choices=["claude", "codex"], help="default: config.json 'agent'")
+    ap.add_argument("--prefix", default="", help="experiment name; prefixes branch, tags and log folder")
     a = ap.parse_args()
 
     cfg, steps = load_config(), load_steps()
     tcfg = cfg["treatments"][str(a.treatment)]
     agent = a.agent or cfg.get("agent", "claude")
 
-    branch = branch_name(a.treatment, a.trial)
+    branch = branch_name(a.treatment, a.trial, a.prefix)
     wt = Path(cfg["worktree_root"]) / branch
     log_path = ROOT / "results" / "logs" / f"{branch}.jsonl"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
 
     if a.dry_run:
         for d, s, key, skill, asks in plan(cfg, steps):
             if d > a.domains: break
             demo = f"demo_{key}_{s:02d}_{skill.replace('+', '_')}.py"
-            print(f"===== {tag_name(a.treatment, a.trial, d, s)}\n{build_prompt(cfg, steps, tcfg, key, asks, demo)}")
+            print(f"===== {tag_name(a.treatment, a.trial, d, s, a.prefix)}\n{build_prompt(cfg, steps, tcfg, key, asks, demo)}")
         return
 
     preflight(agent, a.allow_api_key)
@@ -161,7 +165,7 @@ def main():
 
     for d, s, key, skill, asks in plan(cfg, steps):
         if d > a.domains: break
-        tag = tag_name(a.treatment, a.trial, d, s)
+        tag = tag_name(a.treatment, a.trial, d, s, a.prefix)
         if tag in existing:
             continue
         demo = f"demo_{key}_{s:02d}_{skill.replace('+', '_')}.py"
@@ -190,7 +194,7 @@ def main():
             tail = f"{demo} was not created"
 
         rec = {"tag": tag, "treatment": a.treatment, "trial": a.trial, "domain": d, "skill_idx": s,
-               "domain_key": key, "skill": skill, "agent": agent, "model": cfg["model"] if agent == "claude" else (cfg.get("codex_model") or "codex-default"),
+               "domain_key": key, "skill": skill, "prefix": a.prefix, "agent": agent, "model": cfg["model"] if agent == "claude" else (cfg.get("codex_model") or "codex-default"),
                "effort": None if agent == "claude" else (cfg.get("codex_effort") or "default"), "seconds": round(time.time() - t0),
                "cost_usd_est": cost, "usage": usage,
                "demo": demo, "demo_ok": ok, "demo_tail": tail,

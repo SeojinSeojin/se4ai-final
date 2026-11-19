@@ -46,3 +46,20 @@ def test_plan_order_and_numbering():
                          "b": {"steps": [{"skill": "remember+guess", "asks": ["x", "y"]}]}}}
     got = [(d, s, skill) for d, s, _, skill, _ in plan(cfg, steps)]
     assert got == [(1, 1, "remember"), (1, 2, "guess"), (2, 1, "remember+guess")]
+
+
+def test_prefix_keeps_experiments_apart(tmp_path):
+    repo = tmp_path
+    sh(repo, "git", "init", "-q", "-b", "base-plain")
+    sh(repo, "git", "config", "user.email", "t@t")
+    sh(repo, "git", "config", "user.name", "t")
+    sh(repo, "git", "commit", "-qm", "base", "--allow-empty")
+    sh(repo, "git", "switch", "-q", "-c", "treatment2-trial1")
+    commit_tag(repo, "treatment2-trial1-domain1-skill1", {"a.py": "a=1\n"})
+    sh(repo, "git", "switch", "-q", "-c", "exp2/treatment2-trial1", "base-plain")
+    commit_tag(repo, "exp2/treatment2-trial1-domain1-skill1", {"b.py": "b=1\nb=2\n"})
+
+    plain = measure(cwd=repo, cfg=CFG, steps=STEPS)
+    exp2 = measure(cwd=repo, cfg=CFG, steps=STEPS, prefix="exp2")
+    assert [(r["tag"], r["new_loc"]) for r in plain] == [("treatment2-trial1-domain1-skill1", 1)]
+    assert [(r["tag"], r["new_loc"]) for r in exp2] == [("exp2/treatment2-trial1-domain1-skill1", 2)]
