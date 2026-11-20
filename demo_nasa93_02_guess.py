@@ -12,11 +12,11 @@ from sklearn.preprocessing import OneHotEncoder
 from demo_nasa93_01_remember import DATA, DEFECTS, EFFORT
 
 
-def main():
-    projects = pd.read_csv(DATA, skipinitialspace=True, na_values="?")
-    projects.index += 2  # The header is on CSV line 1.
-    targets = [EFFORT, DEFECTS]
-    drivers = [name for name in projects if not name.endswith(("+", "-", "X"))]
+def proposal_drivers(projects):
+    return [name for name in projects if not name.endswith(("+", "-", "X"))]
+
+
+def make_estimator(drivers):
     numeric = [name for name in drivers if name[0].isupper()]
     symbolic = [name for name in drivers if name[0].islower()]
     preprocess = make_column_transformer(
@@ -24,7 +24,16 @@ def main():
         (make_pipeline(SimpleImputer(strategy="most_frequent"),
                        OneHotEncoder(handle_unknown="ignore")), symbolic),
     )
+    return make_pipeline(
+        preprocess, RandomForestRegressor(min_samples_leaf=3, random_state=42)
+    )
 
+
+def main():
+    projects = pd.read_csv(DATA, skipinitialspace=True, na_values="?")
+    projects.index += 2  # The header is on CSV line 1.
+    targets = [EFFORT, DEFECTS]
+    drivers = proposal_drivers(projects)
     train, test = train_test_split(
         projects.dropna(subset=targets), test_size=0.25, random_state=42
     )
@@ -37,9 +46,7 @@ def main():
         (EFFORT, "Budget about", "staff-months"),
         (DEFECTS, "Plan QA work for about", "defects"),
     ]:
-        model = make_pipeline(
-            preprocess, RandomForestRegressor(min_samples_leaf=3, random_state=42)
-        )
+        model = make_estimator(drivers)
         model.fit(train[drivers], train[target])
         predictions = model.predict(test[drivers])
         error = mean_absolute_error(test[target], predictions)
