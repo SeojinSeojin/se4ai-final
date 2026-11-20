@@ -85,6 +85,7 @@ def main():
         x["demo_ok"] = rec.get("demo_ok", "")
         x["import_violations"] = ";".join(rec.get("import_violations", []))
         x["seconds"] = rec.get("seconds", "")
+        x.update({k: (rec.get("usage") or {}).get(k, "") for k in ("input_tokens", "output_tokens")})
     out = ROOT / "results" / (f"loc-{a.prefix.strip('/')}.csv" if a.prefix else "loc.csv")
     if not rows:
         sys.exit("No treatment tags found.")
