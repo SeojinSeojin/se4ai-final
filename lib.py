@@ -3,6 +3,7 @@ import math
 import random
 from statistics import pstdev
 
+
 def read_csv(path): 
     with open(path, 'r') as f:
         reader = csv.reader(f)
@@ -177,3 +178,5 @@ def compare(xs, ys):
             wins += 1
     return (delta, effect(delta), p, wins)
 
+def is_sym(col_name):
+    return not col_name[0].isupper()
