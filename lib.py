@@ -1,6 +1,7 @@
 import csv
 import math
 import random
+from itertools import combinations
 from statistics import pstdev
 
 
@@ -178,5 +179,21 @@ def compare(xs, ys):
             wins += 1
     return (delta, effect(delta), p, wins)
 
+
 def is_sym(col_name):
     return not col_name[0].isupper()
+
+
+# dict of (key1,value1),(key2,value2) -> [row_idx1,row_idx2,...]
+def make_group(header, rows, col_names, feature_size):
+    if feature_size < 1 or feature_size > len(col_names):
+        raise ValueError(
+            "feature_size must be between 1 and the number of col_names")
+    groups = dict()
+    all_data = [col(header, rows, col_name) for col_name in col_names]
+    for i in combinations(col_names, feature_size):
+        for d in range(len(rows)):
+            key = '__'.join(
+                f"{col_name}_{all_data[col_names.index(col_name)][d]}" for col_name in i)
+            groups.setdefault(key, []).append(d)
+    return groups
