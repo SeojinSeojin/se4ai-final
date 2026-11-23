@@ -197,3 +197,7 @@ def make_group(header, rows, col_names, feature_size):
                 f"{col_name}_{all_data[col_names.index(col_name)][d]}" for col_name in i)
             groups.setdefault(key, []).append(d)
     return groups
+
+def telco_sym_cols(header):
+    return  [c for c in header if is_sym(
+        c) and c != 'churn' and c != 'customerID' and c != 'tenure']
