@@ -14,17 +14,21 @@ RESPONSE = "RESPONSE+"
 RECENCY = "RECENCY"
 
 
-def read_customers():
-    with DATA.open(newline="", encoding="utf-8-sig") as source:
+def read_moot(path):
+    with path.open(newline="", encoding="utf-8-sig") as source:
         for record, row in enumerate(csv.DictReader(source), start=1):
-            values = {
+            yield record, {
                 name: None if value == "?" else float(value) if name[0].isupper() else value
                 for name, value in row.items()
                 if not name.endswith("X")
             }
-            channels = [values[name] for name in PURCHASES]
-            values["purchases"] = sum(channels) if None not in channels else None
-            yield record, values
+
+
+def read_customers():
+    for record, values in read_moot(DATA):
+        channels = [values[name] for name in PURCHASES]
+        values["purchases"] = sum(channels) if None not in channels else None
+        yield record, values
 
 
 def percentile_ranks(values):
