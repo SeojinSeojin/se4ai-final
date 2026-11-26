@@ -14,10 +14,10 @@ CHANNELS = dict(zip(PURCHASES, ("Online", "Catalog", "In store")))
 NEIGHBORS = 50
 
 
-def guess(profile, history, features, target):
+def nearest_examples(profile, history, features, target):
     examples = [row for row in history if row[target] is not None]
     if not examples:
-        return None, 0
+        return []
 
     scales = {}
     for feature in features:
@@ -38,7 +38,13 @@ def guess(profile, history, features, target):
     comparable = [
         row for row in examples if any(row[feature] is not None for feature in scales)
     ]
-    neighbors = nsmallest(NEIGHBORS, comparable, key=distance) if comparable else examples
+    return nsmallest(NEIGHBORS, comparable, key=distance) if comparable else examples
+
+
+def guess(profile, history, features, target):
+    neighbors = nearest_examples(profile, history, features, target)
+    if not neighbors:
+        return None, 0
     return mean(row[target] for row in neighbors), len(neighbors)
 
 
