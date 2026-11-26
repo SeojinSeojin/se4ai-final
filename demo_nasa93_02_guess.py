@@ -7,6 +7,15 @@ from statistics import median
 from demo_nasa93_01_remember import load_projects
 
 
+def similar_projects(size, complexity, projects):
+    return sorted(
+        (row for row in projects
+         if row[1] is not None and row[1] > 0 and None not in row[2:4]
+         and row[4] == complexity),
+        key=lambda row: abs(log(row[1]) - log(size)),
+    )[:5]
+
+
 def main():
     projects = list(load_projects())
     parser = argparse.ArgumentParser(description=__doc__)
@@ -23,12 +32,7 @@ def main():
     elif size is None or not isfinite(size) or size <= 0 or complexity is None:
         parser.error("supply both a positive, finite planned size and a complexity rating")
 
-    peers = sorted(
-        (row for row in projects
-         if row[1] is not None and row[1] > 0 and None not in row[2:4]
-         and row[4] == complexity),
-        key=lambda row: abs(log(row[1]) - log(size)),
-    )[:5]
+    peers = similar_projects(size, complexity, projects)
     if not peers:
         parser.error("no historical projects with both outcomes match that complexity")
 
