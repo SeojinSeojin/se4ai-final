@@ -1,6 +1,7 @@
 import csv
 import math
 import random
+from collections import Counter
 from itertools import combinations
 from statistics import pstdev
 
@@ -201,3 +202,17 @@ def make_group(header, rows, col_names, feature_size):
 def telco_sym_cols(header):
     return  [c for c in header if is_sym(
         c) and c != 'churn' and c != 'customerID' and c != 'tenure']
+
+def compare_shares(header, rows, a, b, target_cols):
+    res = []
+    for tc in target_cols:
+        values = col(header, rows, tc)
+        a_cnt = Counter(values[i] for i in a)
+        b_cnt = Counter(values[i] for i in b)
+        for v in list(set(a_cnt.keys()) | set(b_cnt.keys())):
+            res.append((tc, v, a_cnt.get(v, 0) / len(a), b_cnt.get(v, 0) / len(b)))
+    res.sort(key=lambda x: x[2] - x[3], reverse=True) 
+    return res
+
+def mean_where(ys, group, cond):
+    return mean([ys[i] for i in group if cond(i)])
