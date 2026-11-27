@@ -14,14 +14,14 @@ CHANNEL_NAMES = dict(zip(CHANNELS, ("Online", "By catalog", "In store")))
 NEIGHBORS = 25
 
 
-def make_predictor(training, features, target):
+def make_neighbor_finder(training, features, target):
     eligible = [row for row in training if row[target] is not None]
     scales = {}
     for feature in features:
         values = [row[feature] for row in eligible if row[feature] is not None]
         scales[feature] = (stdev(values) if len(values) > 1 else 0) or 1
 
-    def predict(customer):
+    def find_neighbors(customer):
         nearby = []
         for row in eligible:
             differences = [
@@ -30,9 +30,19 @@ def make_predictor(training, features, target):
             ]
             if differences:
                 nearby.append((sum(differences) / len(differences), row["record"], row[target]))
-        neighbors = nsmallest(NEIGHBORS, nearby)
+        return nsmallest(NEIGHBORS, nearby)
+
+    return find_neighbors
+
+
+def make_predictor(training, features, target):
+    training = list(training)
+    find_neighbors = make_neighbor_finder(training, features, target)
+
+    def predict(customer):
+        neighbors = find_neighbors(customer)
         return mean(value for _, _, value in neighbors) if neighbors else mean(
-            row[target] for row in eligible
+            row[target] for row in training if row[target] is not None
         )
 
     return predict
