@@ -11,18 +11,22 @@ DATA = Path(__file__).parent / "data" / "Marketing_Analytics.csv"
 CHANNELS = ("NUMWEBPURCHASES+", "NUMCATALOGPURCHASES+", "NUMSTOREPURCHASES+")
 
 
-def read_customers():
-    with DATA.open(newline="", encoding="utf-8-sig") as source:
-        for record, raw in enumerate(csv.DictReader(source), start=1):
-            row = {
+def read_moot(path):
+    with path.open(newline="", encoding="utf-8-sig") as source:
+        for raw in csv.DictReader(source):
+            yield {
                 name: None if value == "?" else float(value) if name[0].isupper() else value
                 for name, value in raw.items()
                 if not name.endswith("X")
             }
-            counts = [row[channel] for channel in CHANNELS]
-            row["purchases"] = sum(counts) if None not in counts else None
-            row["record"] = record
-            yield row
+
+
+def read_customers():
+    for record, row in enumerate(read_moot(DATA), start=1):
+        counts = [row[channel] for channel in CHANNELS]
+        row["purchases"] = sum(counts) if None not in counts else None
+        row["record"] = record
+        yield row
 
 
 def print_shortlist(customers):
