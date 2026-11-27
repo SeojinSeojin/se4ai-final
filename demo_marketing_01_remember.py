@@ -14,8 +14,8 @@ RESPONSE = "RESPONSE+"
 FEATURES = (*CHANNELS, "RECENCY", "MNTTOTAL", TENURE)
 
 
-def load_customers():
-    with DATA.open(newline="", encoding="utf-8-sig") as source:
+def load_customers(path=None):
+    with (DATA if path is None else path).open(newline="", encoding="utf-8-sig") as source:
         return [
             {
                 name: None if value == "?" else float(value)
