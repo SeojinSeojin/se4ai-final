@@ -19,10 +19,10 @@ PLAYBOOK = {
 }
 
 
-def read_customers():
-    with DATA.open(newline="", encoding="utf-8-sig") as source:
-        for record, row in enumerate(csv.DictReader(source), start=1):
-            values = {
+def read_moot(path):
+    with path.open(newline="", encoding="utf-8-sig") as source:
+        for row in csv.DictReader(source):
+            yield {
                 name.rstrip("+-"): (
                     None if value in ("?", "", None) else
                     float(value) if name[0].isupper() else value
@@ -30,13 +30,17 @@ def read_customers():
                 for name, value in row.items()
                 if not name.endswith("X")
             }
-            channels = [values[f"NUM{channel.upper()}PURCHASES"] for channel in CHANNELS]
-            values.update(
-                record=record,
-                channels=channels,
-                purchases=sum(channels) if None not in channels else None,
-            )
-            yield values
+
+
+def read_customers():
+    for record, values in enumerate(read_moot(DATA), start=1):
+        channels = [values[f"NUM{channel.upper()}PURCHASES"] for channel in CHANNELS]
+        values.update(
+            record=record,
+            channels=channels,
+            purchases=sum(channels) if None not in channels else None,
+        )
+        yield values
 
 
 def percentile(value, ordered):
