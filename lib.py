@@ -203,6 +203,9 @@ def telco_sym_cols(header):
     return  [c for c in header if is_sym(
         c) and c != 'churn' and c != 'customerID' and c != 'tenure']
 
+def telco_service_cols():
+    return ['phoneService','multipleLines','internetService','onlineSecurity','onlineBackup','deviceProtection','techSupport','streamingTV','streamingMovies']
+
 def compare_shares(header, rows, a, b, target_cols):
     res = []
     for tc in target_cols:
