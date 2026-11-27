@@ -9,8 +9,8 @@ DATA = Path(__file__).with_name("data") / "Marketing_Analytics.csv"
 CHANNELS = ("NUMWEBPURCHASES+", "NUMCATALOGPURCHASES+", "NUMSTOREPURCHASES+")
 
 
-def load_customers():
-    with DATA.open(newline="", encoding="utf-8-sig") as source:
+def load_customers(path=DATA):
+    with path.open(newline="", encoding="utf-8-sig") as source:
         for line, row in enumerate(csv.DictReader(source), start=2):
             yield line, {
                 name: None if value in ("?", "") else
