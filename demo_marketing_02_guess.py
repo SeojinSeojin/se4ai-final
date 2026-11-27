@@ -18,8 +18,8 @@ CAMPAIGN = PROFILE + tuple(f"ACCEPTEDCMP{i}" for i in range(1, 6))
 PURCHASES = ("NUMSTOREPURCHASES", "NUMWEBPURCHASES", "NUMCATALOGPURCHASES")
 
 
-def predict(training, examples, features, targets, neighbors):
-    """Average outcomes from customers with similar known details."""
+def similar_customers(training, examples, features, neighbors):
+    """Yield the closest training records for each example."""
     columns = []
     for name in features:
         values = [row[name] for row in training if row[name] is not None]
@@ -48,7 +48,12 @@ def predict(training, examples, features, targets, neighbors):
         return sum(differences)
 
     for example in examples:
-        closest = nsmallest(neighbors, training, key=lambda row: distance(example, row))
+        yield nsmallest(neighbors, training, key=lambda row: distance(example, row))
+
+
+def predict(training, examples, features, targets, neighbors):
+    """Average outcomes from customers with similar known details."""
+    for closest in similar_customers(training, examples, features, neighbors):
         yield tuple(mean(row[target] for row in closest) for target in targets)
 
 
