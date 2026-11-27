@@ -21,8 +21,8 @@ PLANS = {
 }
 
 
-def customers():
-    with DATA.open(newline="", encoding="utf-8-sig") as source:
+def customers(path=DATA):
+    with path.open(newline="", encoding="utf-8-sig") as source:
         reader = csv.reader(source)
         headers = next(reader)
         for line, values in enumerate(reader, start=2):
