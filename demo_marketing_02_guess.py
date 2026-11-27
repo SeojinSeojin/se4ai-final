@@ -8,11 +8,11 @@ PAST_CAMPAIGNS = tuple(f"ACCEPTEDCMP{number}" for number in range(1, 6))
 NEIGHBORS = 31
 
 
-def guess(customer, history, features, target):
-    """Average known outcomes from the closest comparable records."""
+def nearest(customer, history, features, target):
+    """Return the closest records with known outcomes."""
     comparable = [row for row in history if row.get(target) is not None]
     if not comparable:
-        return None, 0
+        return []
 
     scales = {}
     for feature in features:
@@ -27,9 +27,14 @@ def guess(customer, history, features, target):
             for feature, scale in scales.items()
         )
 
-    neighbors = (
-        sorted(comparable, key=distance)[:NEIGHBORS] if scales else comparable
-    )
+    return sorted(comparable, key=distance)[:NEIGHBORS] if scales else comparable
+
+
+def guess(customer, history, features, target):
+    """Average known outcomes from the closest comparable records."""
+    neighbors = nearest(customer, history, features, target)
+    if not neighbors:
+        return None, 0
     return mean(row[target] for row in neighbors), len(neighbors)
 
 
