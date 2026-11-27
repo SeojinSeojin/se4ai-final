@@ -9,8 +9,8 @@ from demo_marketing_01_remember import (
 )
 
 
-def predict(train, examples, features, target, neighbors=35):
-    """Average the observed outcomes of the closest customers."""
+def similar_customers(train, examples, features, target, neighbors=35):
+    """Yield the closest customers with known outcomes for each example."""
     known = [customer for customer in train if customer[target] is not None]
     scales = {}
     for field in features:
@@ -33,6 +33,12 @@ def predict(train, examples, features, target, neighbors=35):
             similar = nsmallest(neighbors, known, key=distance)
         else:
             similar = known
+        yield similar
+
+
+def predict(train, examples, features, target, neighbors=35):
+    """Average the observed outcomes of the closest customers."""
+    for similar in similar_customers(train, examples, features, target, neighbors):
         yield average(similar, target)
 
 
