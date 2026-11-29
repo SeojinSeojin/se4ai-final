@@ -17,14 +17,17 @@ CHANNELS = {
 }
 
 
-def main():
-    customers = load_customers()
-    # Limit the new sign-up model to information available at registration.
-    signup = [
+def signup_columns(customers):
+    return [
         col for col in customers
         if col in {"AGE", "INCOME", "KIDHOME", "TEENHOME"}
         or col.startswith(("MARITAL_", "EDUCATION_"))
     ]
+
+
+def main():
+    customers = load_customers()
+    signup = signup_columns(customers)
     # Assume recorded shopping activity and campaigns 1–5 precede RESPONSE.
     history = signup + list(CHANNELS.values()) + [
         "RECENCY", "MNTTOTAL", "NUMDEALSPURCHASES+", "NUMWEBVISITSMONTH+",
