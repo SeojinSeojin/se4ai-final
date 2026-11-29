@@ -13,6 +13,15 @@ from threadpoolctl import threadpool_limits
 CHANNELS = ["Web", "Catalog", "Store"]
 
 
+def cluster_rows(features, *preprocessing):
+    model = make_pipeline(
+        *preprocessing,
+        KMeans(n_clusters=4, n_init=20, random_state=42),
+    )
+    with threadpool_limits(limits=1):
+        return model.fit_predict(features)
+
+
 def main():
     path = Path(__file__).with_name("data") / "Marketing_Analytics.csv"
     data = pd.read_csv(path, na_values="?")
@@ -55,13 +64,11 @@ def main():
           "These are past results. Track orders and responses in a small pilot.")
 
     features = CHANNELS + ["Total spend", "Wine spend", "Days since purchase"]
-    model = make_pipeline(
+    customers["Group"] = cluster_rows(
+        customers[features],
         SimpleImputer(strategy="median"),
         StandardScaler(),
-        KMeans(n_clusters=4, n_init=20, random_state=42),
     )
-    with threadpool_limits(limits=1):
-        customers["Group"] = model.fit_predict(customers[features])
 
     print("\n2. Four customer types and what to try")
     print("Groups use purchase channels, spending and recency. "
