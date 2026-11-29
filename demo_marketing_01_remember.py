@@ -9,8 +9,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 
-def load_customers():
-    path = Path(__file__).with_name("data") / "Marketing_Analytics.csv"
+def load_customers(filename="Marketing_Analytics.csv"):
+    path = Path(__file__).with_name("data") / filename
     customers = pd.read_csv(path, na_values="?")
     customers.index += 2  # CSV line number, including the header.
     return customers
