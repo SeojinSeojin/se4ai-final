@@ -14,7 +14,7 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 from demo_nasa93_01_remember import DEFECTS, EFFORT, SIZE
 
 
-def main():
+def load_projects():
     path = Path(__file__).with_name("data") / "nasa93dem.csv"
     projects = pd.read_csv(path, skipinitialspace=True, na_values="?")
     ratings = [name for name in projects if name[0].islower()
@@ -22,19 +22,28 @@ def main():
     projects[ratings] = projects[ratings].apply(
         lambda column: column.str.strip().replace("?", np.nan)
     )
-    features = [SIZE, *ratings]
-    # Historical delivered size stands in for the size estimated at proposal time.
-    proposal = pd.DataFrame([{SIZE: 25, **dict.fromkeys(ratings, "n")}])
+    return projects, ratings
+
+
+def make_estimator(ratings):
     preprocess = make_column_transformer(
         (make_pipeline(SimpleImputer(strategy="median"), FunctionTransformer(np.log1p),
                        StandardScaler()), [SIZE]),
         (make_pipeline(SimpleImputer(strategy="most_frequent"),
                        OneHotEncoder(handle_unknown="ignore")), ratings),
     )
-    model = TransformedTargetRegressor(
+    return TransformedTargetRegressor(
         regressor=make_pipeline(preprocess, Ridge(alpha=10, solver="lsqr")),
         func=np.log1p, inverse_func=np.expm1,
     )
+
+
+def main():
+    projects, ratings = load_projects()
+    features = [SIZE, *ratings]
+    # Historical delivered size stands in for the size estimated at proposal time.
+    proposal = pd.DataFrame([{SIZE: 25, **dict.fromkeys(ratings, "n")}])
+    model = make_estimator(ratings)
     folds = KFold(n_splits=5, shuffle=True, random_state=42)
 
     print("Example proposal with 25,000 planned lines of code and nominal project ratings.")
