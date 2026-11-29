@@ -20,13 +20,13 @@ SEED_SIZE = 200
 BATCH_SIZE = 100
 
 
-def fit_coupon_model(history):
+def fit_coupon_model(history, features=PROFILE):
     model = make_pipeline(
         SimpleImputer(strategy="median"),
         StandardScaler(),
         LogisticRegression(),
     )
-    return model.fit(history[PROFILE], history[RESPONSE])
+    return model.fit(history[features], history[RESPONSE])
 
 
 def coupon_advice(model, signups):
