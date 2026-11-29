@@ -10,6 +10,13 @@ from sklearn.pipeline import make_pipeline
 from demo_marketing_01_remember import CATALOG, DATA, RESPONSE, STORE, WEB
 
 
+def signup_columns(customers):
+    return ["AGE", "INCOME", "KIDHOME", "TEENHOME"] + [
+        name for name in customers
+        if name.startswith(("MARITAL_", "EDUCATION_")) and not name.endswith("X")
+    ]
+
+
 def main():
     customers = pd.read_csv(DATA, na_values="?")
     customers.index += 2  # CSV line numbers include the header.
@@ -39,10 +46,7 @@ def main():
           f"yes above one who said no {ranking_score:.0%} of the time (ties count half).")
     print("With a limited call budget, start with the highest estimated chances.")
 
-    signup_fields = ["AGE", "INCOME", "KIDHOME", "TEENHOME"] + [
-        name for name in customers
-        if name.startswith(("MARITAL_", "EDUCATION_")) and not name.endswith("X")
-    ]
+    signup_fields = signup_columns(customers)
     channels = [STORE, WEB, CATALOG]
     shoppers = customers.dropna(subset=channels)
     train, test = train_test_split(shoppers, test_size=0.25, random_state=42)
