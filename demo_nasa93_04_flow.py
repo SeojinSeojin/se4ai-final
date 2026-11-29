@@ -21,18 +21,19 @@ COVERAGE = 0.90
 FOLLOW_UPS = 3
 
 
-def main():
+def load_review_split():
     projects = pd.read_csv(DATA, skipinitialspace=True, na_values="?")
     projects.index += 2
     projects = projects.dropna(subset=[SIZE, *OUTCOMES])
     replay_rows, audit_rows = next(GroupShuffleSplit(
         n_splits=1, test_size=0.20, random_state=42,
     ).split(projects, groups=projects["idX"]))
-    replay, audit = projects.iloc[replay_rows], projects.iloc[audit_rows]
-    ids = replay["idX"].unique()
+    return projects.iloc[replay_rows], projects.iloc[audit_rows]
+
+
+def make_model():
     ratings = list(DRIVERS)
-    fields = [SIZE, *ratings]
-    model = make_pipeline(
+    return make_pipeline(
         ColumnTransformer([
             ("size", "passthrough", [SIZE]),
             ("ratings", make_pipeline(
@@ -43,8 +44,19 @@ def main():
         RandomForestRegressor(n_estimators=200, min_samples_leaf=3, random_state=42),
     )
 
+
+def review_limits(replay):
+    ids = replay["idX"].unique()
     seed = replay.loc[replay["idX"].isin(ids[:START]), OUTCOMES]
-    approve, reject = seed.quantile([0.50, 0.75]).to_numpy()
+    return seed.quantile([0.50, 0.75]).to_numpy()
+
+
+def main():
+    replay, audit = load_review_split()
+    ids = replay["idX"].unique()
+    fields = [SIZE, *DRIVERS]
+    model = make_model()
+    approve, reject = review_limits(replay)
 
     print("Which proposals should Morgan approve, question, or reject?")
     print(f"We start with {START} completed projects and score proposals in file order,")
