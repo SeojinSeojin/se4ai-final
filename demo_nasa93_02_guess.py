@@ -11,17 +11,15 @@ from sklearn.preprocessing import OneHotEncoder
 from demo_nasa93_01_remember import GOALS, load_customers
 
 
-def main():
-    size, *targets = GOALS
-    projects = load_customers("nasa93dem.csv").dropna(subset=targets)
+def proposal_model(projects):
+    size = GOALS[0]
     ratings = [
         name for name in projects
         if name[0].islower() and not name.endswith(("+", "-", "X"))
     ]
-    projects[ratings] = projects[ratings].apply(lambda column: column.str.strip())
-    projects[ratings] = projects[ratings].replace({"?": float("nan"), "": float("nan")})
-    inputs = projects[[size, *ratings]]
-    outcomes = projects[targets]
+    inputs = projects[[size, *ratings]].copy()
+    inputs[ratings] = inputs[ratings].apply(lambda column: column.str.strip())
+    inputs[ratings] = inputs[ratings].replace({"?": float("nan"), "": float("nan")})
     preprocess = ColumnTransformer([
         ("size", SimpleImputer(strategy="median"), [size]),
         ("ratings", make_pipeline(
@@ -29,7 +27,14 @@ def main():
             OneHotEncoder(handle_unknown="ignore"),
         ), ratings),
     ])
-    model = make_pipeline(preprocess, RandomForestRegressor(random_state=42))
+    return inputs, make_pipeline(preprocess, RandomForestRegressor(random_state=42))
+
+
+def main():
+    size, *targets = GOALS
+    projects = load_customers("nasa93dem.csv").dropna(subset=targets)
+    inputs, model = proposal_model(projects)
+    outcomes = projects[targets]
     held_out = cross_val_predict(
         model, inputs, outcomes, cv=KFold(n_splits=5, shuffle=True, random_state=42)
     )
