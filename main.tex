@@ -63,11 +63,11 @@ and fewer errors, than a monolithic one.
 costs about the same whoever writes it, and whatever library sits underneath.
 \end{quote}
 
-\paragraph{Win conditions (pre-registered).} \todo{check this matches the claim the group wrote down
-before coding; keep it verbatim.} The metric is \emph{new code per step}: lines added to \texttt{*.py}
+\paragraph{Win conditions (pre-registered).} The metric is \emph{new code per step}: lines added to \texttt{*.py}
 files between consecutive git tags (a modified line counts as new, deletions count nothing). The
 baseline is the no-reuse treatments. Every difference must be certified by \texttt{same} (Cohen +
-Kolmogorov--Smirnov + Cliff's $\delta$).
+Kolmogorov--Smirnov + Cliff's $\delta$). Errors are counted as demos that fail to run and imports
+that break the library rule; the Timm hypothesis also predicts fewer of these in the reuse treatments.
 \begin{itemize}
 \item \textbf{The Timm hypothesis wins} if, within a domain, later steps need less new code than
 earlier steps (the bars fall), later domains need less new code than the first (transfer), and the
