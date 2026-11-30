@@ -10,9 +10,8 @@ from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 
-def load_customers():
-    data = pd.read_csv(Path(__file__).parent / "data/Marketing_Analytics.csv",
-                       na_values="?")
+def load_customers(filename="Marketing_Analytics.csv"):
+    data = pd.read_csv(Path(__file__).parent / "data" / filename, na_values="?")
     data.index = pd.RangeIndex(2, len(data) + 2, name="CSV line")
     return data
 
