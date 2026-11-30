@@ -25,28 +25,28 @@
   tick label style={font=\scriptsize},label style={font=\footnotesize},
   legend style={at={(0.5,1.04)},anchor=south,draw=none,font=\scriptsize},
   legend cell align=left,title style={font=\footnotesize,align=center,yshift=23pt},axis lines=left,ymajorgrids,grid style={gray!18}]
-\nextgroupplot[title={Plain Python ($N=10$)},ylabel={New code (\%)},ymax=7,ytick={0,2,4,6}]
+\nextgroupplot[title={Plain Python ($N=10$)},ylabel={New code (\%)},ymax=9,ytick={0,2,4,6,8}]
 \trialcurve{1}{pct}{plainLight}{dashed}
 \addlegendentry{T1 no reuse}
 \trialcurve{2}{pct}{plainDark}{solid}
 \addlegendentry{T2 reuse}
-\nextgroupplot[title={scikit-learn ($N=3$)},ymax=7,ytick={0,2,4,6}]
+\nextgroupplot[title={scikit-learn ($N=10$)},ymax=9,ytick={0,2,4,6,8}]
 \trialcurve{3}{pct}{sklearnLight}{dashed}
 \addlegendentry{T3 no reuse}
 \trialcurve{4}{pct}{sklearnDark}{solid}
 \addlegendentry{T4 reuse}
-\nextgroupplot[title={ezr ($N=10$)},ymax=7,ytick={0,2,4,6}]
+\nextgroupplot[title={ezr ($N=10$)},ymax=9,ytick={0,2,4,6,8}]
 \trialcurve{5}{pct}{ezrLight}{dashed}
 \addlegendentry{T5 no reuse}
 \trialcurve{6}{pct}{ezrDark}{solid}
 \addlegendentry{T6 reuse}
-\nextgroupplot[ylabel={New lines},ymax=250,ytick={0,100,200}]
+\nextgroupplot[ylabel={New lines},ymax=350,ytick={0,100,200,300}]
 \trialcurve{1}{loc}{plainLight}{dashed}
 \trialcurve{2}{loc}{plainDark}{solid}
-\nextgroupplot[xlabel={Step},ymax=250,ytick={0,100,200}]
+\nextgroupplot[xlabel={Step},ymax=350,ytick={0,100,200,300}]
 \trialcurve{3}{loc}{sklearnLight}{dashed}
 \trialcurve{4}{loc}{sklearnDark}{solid}
-\nextgroupplot[ymax=250,ytick={0,100,200}]
+\nextgroupplot[ymax=350,ytick={0,100,200,300}]
 \trialcurve{5}{loc}{ezrLight}{dashed}
 \trialcurve{6}{loc}{ezrDark}{solid}
 \end{groupplot}
