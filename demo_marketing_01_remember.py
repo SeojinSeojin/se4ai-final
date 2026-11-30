@@ -64,8 +64,8 @@ def show_segments(customers):
     print("\nCampaign response rates describe past behavior. Customer days measure tenure.")
 
 
-def load_customers():
-    path = Path(__file__).resolve().parent / "data" / "Marketing_Analytics.csv"
+def load_customers(filename="Marketing_Analytics.csv"):
+    path = Path(__file__).resolve().parent / "data" / filename
     customers = pd.read_csv(path, na_values="?")
     customers["csv_line"] = customers.index + 2
     return customers
