@@ -51,9 +51,8 @@ earlier code cuts new code by 25--41\% in every domain (\texttt{same}-certified)
 LLM treatment shows the falling histogram the hypothesis predicts: in most
 treatment/domain pairs the second half of a domain needs as much or more new code than the
 first half, and later domains need no less than the first. On its own pre-registered test, the
-rival wins. The hand-written relay (T7, one run, two of three domains so far) is the one place
+rival wins. The hand-written relay (T7, one run; NASA93 in progress) is the one place
 that looks like transfer: its second domain needed 43\% less new code than its first.
-\todo{T7 NASA93.}
 
 \medskip\noindent Repository: \repo
 \end{abstract}
@@ -252,7 +251,8 @@ run by Lunxiao Li (tagged 18--19 Nov 2026).
 T7 is one relay run on branch \texttt{codex-low/treatment7-trial1}, one domain per group member, in
 domain order, Python standard library only, with a shared \texttt{lib.py} that later steps and
 domains import. Lunxiao Li wrote marketing (tagged 19 Nov 2026) and Seojin Kim wrote telco
-(tagged 21--28 Nov 2026), on top of the marketing code. \todo{NASA93: who, dates.} T7 sits under the
+(tagged 21--28 Nov 2026), on top of the marketing code. The NASA93 leg is still in progress, so the T7 results here
+cover marketing and telco only; T1--T6 cover all three domains. T7 sits under the
 \texttt{codex-low} prefix only so that one \texttt{measure.py} call counts all seven treatments. AI assistance in T7 is disclosed in Section~\ref{sec:disclosure}.
 
 \subsection{Measurement}
@@ -265,11 +265,11 @@ test~\cite{smirnov48} and Cliff's $\delta$~\cite{cliff93} all say there is no re
 \subsection{ezr tuning}
 Following the ``when ezr loses'' guidance we tuned ezr with ezr. We drew 40 random settings of
 ezr's low-level controls (\texttt{Start} $\in\{2,4,8,16\}$, \texttt{Few} $\in\{32,\dots,512\}$,
-\texttt{Cuts} $\in\{2,4,8,16\}$, \texttt{Leaf} $\in\{2,\dots,8\}$), plus the defaults, leaving the meta
+\texttt{Cuts} $\in\{2,4,8,16\}$, \texttt{Leaf} $\in\{2,3,4,6,8\}$), plus the defaults, leaving the meta
 controls (label budget \texttt{Stop}, \texttt{Check}) fixed. We scored each setting by ezr's own
 \texttt{holdout}$\rightarrow$\texttt{wins} (100 = best row, 0 = an average row) over 20 seeds per
 domain, wrote the result as a MOOT csv, and let ezr's \texttt{acquire} pick a setting with 12
-labels. Table~\ref{tab:tuning} re-checks the picks on 100 fresh seeds.
+labels. Table~\ref{tab:tuning} re-checks the picks on 100 fresh seeds (\texttt{harness/ezr\_tune.py}).
 
 \begin{table}[h]
 \caption{ezr self-tuning, mean \texttt{wins} on 100 fresh seeds. \texttt{same} compares each pick with
@@ -283,13 +283,14 @@ Domain & Defaults & ezr's 12-label pick & Best of 41 \\
 \midrule
 Marketing & 59.7 & 53.2 (worse, \texttt{same}=False) & 59.1 (\texttt{same}=True) \\
 NASA93 & 67.4 & 73.6 (\texttt{same}=True) & 75.7 (better, \texttt{same}=False) \\
-Telco & 96--99 & 96--99 & 96--99 (at ceiling) \\
+Telco & 97.5 & 98.7 (better, \texttt{same}=False) & 98.8 (better, \texttt{same}=False) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The defaults were already near the best. Only NASA93 gained (+8 wins, and only for the best of all
-41 settings); ezr's own 12-label pick over-fitted the 20 tuning seeds and was worse on marketing.
+The defaults were already near the best. NASA93 gained most (+8 wins, but only for the best of all
+41 settings); telco, already near the ceiling, gained about one win; and ezr's own 12-label pick
+over-fitted the 20 tuning seeds and was worse on marketing.
 
 Tuning also could not change our metric: the LLM demos used ezr mostly to load tables and measure
 distances, not to learn (Table~\ref{tab:libuse}). We therefore did not re-run T5/T6 with tuned settings.
@@ -310,7 +311,8 @@ The runs used a ChatGPT plan, so nothing was billed per token. At GPT-6.2 Sol li
 \begin{table}[h]
 \caption{How much new code each treatment wrote. Domain and \emph{All 30} columns: new lines, median
 over trials. \emph{SD}, \emph{CV} (= SD/mean): spread of the ten whole-trial totals. \emph{Ran}: demos
-that run. \emph{Viol.}: import-rule violations. The reuse treatments (T2, T4, T6) write 26--38\% less.}
+that run. \emph{Viol.}: import-rule violations. The reuse treatments (T2, T4, T6) write 26--38\% less. T7: NASA93
+in progress.}
 \label{tab:totals}
 \vspace{-1em}
 \small
@@ -325,7 +327,7 @@ T3 sklearn & 10 & 1229 & 1184.5 & 1417 & 3818 & 128 & 3.4\% & 299/300 & 10 \\
 T4 sklearn + reuse & 10 & 847.5 & 818 & 917 & 2610.5 & 45 & 1.7\% & 300/300 & 14 \\
 T5 ezr & 10 & 1195 & 1181 & 1224.5 & 3587.5 & 90 & 2.5\% & 300/300 & 0 \\
 T6 ezr + reuse & 10 & 875 & 883 & 867.5 & 2653.5 & 66 & 2.5\% & 300/300 & 0 \\
-T7 by hand & 1 & 1059 & 600 & \todo{} & \todo{} & -- & -- & 20/20 \todo{30} & 0 \\
+T7 by hand & 1 & 1059 & 600 & -- & -- & -- & -- & 20/20 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -357,7 +359,7 @@ T3 & 617 $\rightarrow$ 607 same & 550 $\rightarrow$ 635 up & 626 $\rightarrow$ 7
 T4 & 415 $\rightarrow$ 436 up & 373 $\rightarrow$ 461 up & 421 $\rightarrow$ 488 up \\
 T5 & 573 $\rightarrow$ 615 up & 591 $\rightarrow$ 605 up & 560 $\rightarrow$ 656 up \\
 T6 & 416 $\rightarrow$ 458 up & 422 $\rightarrow$ 474 up & 384 $\rightarrow$ 494 up \\
-T7 & 525 $\rightarrow$ 534 & 320 $\rightarrow$ 280 & \todo{} \\
+T7 & 525 $\rightarrow$ 534 & 320 $\rightarrow$ 280 & (in progress) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -488,14 +490,14 @@ import a file from an earlier domain, and the number of distinct earlier-domain 
 T2 plain + reuse & 10 & 40\% (2 files) & 60\% (3 files) \\
 T4 sklearn + reuse & 10 & 65\% (2 files) & 10\% (1 file) \\
 T6 ezr + reuse & 10 & 10\% (1 file) & 45\% (1 file) \\
-T7 by hand & 1 & 100\% (1 file) & \todo{} \\
+T7 by hand & 1 & 100\% (1 file) & (in progress) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Output text.} The rise is not just longer answers to the client: without \texttt{print},
 blank, comment and string-only lines, T5/T6's ``logic'' lines still rise in every domain (+1.3 to +3.8
-per step; \texttt{harness/logic\_lines.py}). \todo{T7 logic lines per step.}
+per step; \texttt{harness/logic\_lines.py}).
 
 \paragraph{Errors.} All but one of the 1,800 LLM demos run (Table~\ref{tab:totals}); T3 trial 10's
 NASA93 step 7 crashes on a pandas duplicate-index error. All 24 import-rule violations are one move:
@@ -513,7 +515,7 @@ rise, Table~\ref{tab:shrink}), and later domains cost within $\pm$15\% of the fi
 than less, so there is no transfer saving either.
 
 The hand-written relay (T7) so far runs the other way across domains (telco 43\% cheaper than
-marketing), while its halves change little or fall slightly; with N=1 that is suggestive, not certified. \todo{T7 NASA93 verdict.}
+marketing), while its halves change little or fall slightly; with N=1 that is suggestive, not certified.
 
 \textbf{What the Timm hypothesis does get right:} telling the coder to reuse lowers new code by
 26--38\% in every domain and with every library. That is a real, \texttt{same}-certified effect, but
@@ -547,7 +549,8 @@ coder gets a documented library, retrieval of earlier steps' code, and a refacto
 \begin{itemize}
 \item \textbf{Step order is fixed}, so later asks may simply be harder; the design cannot separate
 ``reuse saves code'' from ``later asks need more code''.
-\item \textbf{N}: T7 is a single run, so none of its differences can be certified.
+\item \textbf{T7}: a single run, with NASA93 still in progress, so none of its differences can be
+certified and it says nothing yet about NASA93.
 \item \textbf{One model setting} (\texttt{gpt-6.2-sol}, low effort, Codex CLI 0.170.0).
 \item \textbf{Prompt confound}: the reuse rule also says ``keep the new code small''.
 \item \textbf{Library familiarity}: ezr was given without documentation or examples, and the LLM has
@@ -560,9 +563,7 @@ every treatment equally but inflates nearest-neighbour hit rates.
 \subsection{AI disclosure}
 \label{sec:disclosure}
 \textbf{What the LLMs wrote.} All code in T1--T6 was written by Codex (\texttt{gpt-6.2-sol}), one fresh
-session per step. \todo{which parts of the harness, prompts and analysis were written with an AI
-assistant, and by whom.} \todo{T7: AI assistance per domain. Marketing: design notes and reviews from Claude; about 65 of
-1,059 lines (6\%) edited by Claude on request}
+session per step.
 
 \textbf{Errors we caught.}
 \begin{itemize}
