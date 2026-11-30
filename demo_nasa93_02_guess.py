@@ -11,14 +11,12 @@ from sklearn.preprocessing import OneHotEncoder
 from demo_nasa93_01_remember import OUTCOMES, load_customers
 
 
-def main():
-    projects = load_customers("nasa93dem.csv")
+def planning_ratings(projects):
     features = [
         name for name in projects
         if name != "csv_line" and not name.endswith(("+", "-", "X"))
     ]
     numeric = [name for name in features if name[0].isupper()]
-    symbolic = [name for name in features if name not in numeric]
     ratings = projects[features].copy()
     for name in features:
         values = ratings[name].astype("string").str.strip().replace("?", None)
@@ -26,19 +24,32 @@ def main():
             values.astype(object).where(values.notna(), float("nan"))
         )
 
-    # Use a typical rating in each field when no proposal ratings are provided.
-    proposal = ratings.mode().iloc[[0]].copy()
-    for name in numeric:
-        proposal[name] = ratings[name].median()
+    return ratings
 
+
+def effort_defect_model(ratings):
+    numeric = [name for name in ratings if name[0].isupper()]
+    symbolic = [name for name in ratings if name not in numeric]
     prepare = make_column_transformer(
         (SimpleImputer(strategy="median"), numeric),
         (make_pipeline(SimpleImputer(strategy="most_frequent"),
                        OneHotEncoder(handle_unknown="ignore")), symbolic),
     )
-    model = make_pipeline(
+    return make_pipeline(
         prepare, RandomForestRegressor(min_samples_leaf=4, random_state=42)
     )
+
+
+def main():
+    projects = load_customers("nasa93dem.csv")
+    ratings = planning_ratings(projects)
+    # Use a typical rating in each field when no proposal ratings are provided.
+    proposal = ratings.mode().iloc[[0]].copy()
+    for name in ratings:
+        if name[0].isupper():
+            proposal[name] = ratings[name].median()
+
+    model = effort_defect_model(ratings)
     checks = KFold(n_splits=5, shuffle=True, random_state=42)
 
     print("Planning estimates for a typical NASA93 project")
