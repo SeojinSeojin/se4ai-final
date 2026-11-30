@@ -12,7 +12,7 @@ Usage:
 import argparse, csv, json, sys
 from collections import defaultdict
 from pathlib import Path
-from statistics import mean, median
+from statistics import mean, median, stdev
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT
@@ -119,6 +119,19 @@ def main():
             body.append([f"T{t}", f"{NAMES[d]} vs marketing", median(x), median(y),
                          f"{median(y) / median(x):.2f}", same(x, y)])
     write("transfer", ["T", "scope", "median d1", "median d", "ratio", "same"], body)
+
+    # trial-to-trial spread: whole-trial totals and single steps
+    body = []
+    for t in T:
+        v = tot(t)
+        if len(v) < 2:
+            continue
+        m, sd = mean(v), stdev(v)
+        steps = [[L[(t, r)][(d, s)] for r in trials(t, [])] for d in D for s in range(1, 11)]
+        cvs = [100 * stdev(x) / mean(x) for x in steps if len(x) > 1 and mean(x)]
+        body.append([f"T{t}", len(v), round(m), round(sd), f"{100 * sd / m:.1f}", min(v), max(v),
+                     f"{median(cvs):.0f}", f"{min(cvs):.0f}-{max(cvs):.0f}"])
+    write("spread", ["T", "N", "mean total", "sd", "cv%", "min", "max", "median step cv%", "step cv% range"], body)
 
     # run quality and cost, from the run logs
     print("\n== runs (from results/logs)")

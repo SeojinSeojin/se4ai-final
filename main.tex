@@ -9,6 +9,18 @@
 \usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{pgfplots}
+\usepackage{listings}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codekw}{HTML}{0550AE}
+\definecolor{codestr}{HTML}{0A7F3F}
+\definecolor{codelib}{HTML}{B35900}
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,
+  backgroundcolor=\color{codebg},frame=single,framerule=0pt,framesep=3pt,
+  keywordstyle=\color{codekw}\bfseries,stringstyle=\color{codestr},commentstyle=\color{gray}\itshape,
+  emph={make_pipeline,SimpleImputer,RandomForestClassifier,Tbl,xdist},emphstyle=\color{codelib}\bfseries,
+  numbers=left,numberstyle=\tiny\color{gray},numbersep=6pt,xleftmargin=14pt,
+  breaklines=true,breakindent=12pt,postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space},
+  showstringspaces=false,aboveskip=4pt,belowskip=4pt}
 \usepgfplotslibrary{groupplots,fillbetween}
 \pgfplotsset{compat=1.18}
 \settopmatter{printacmref=false}
@@ -35,7 +47,7 @@ We test the Timm hypothesis (that a well-factored library lets an LLM or a human
 skill with less new code) against its rival (each skill costs about the same, whatever the library)
 in three invented domains (marketing, telco churn, NASA93 software cost), with seven treatments
 (10 repeats of each of the six LLM treatments, one hand-written run). New code per step is counted from git tags. Telling the coder to reuse
-earlier code cuts new code by 25--41\% at every step in every domain (\texttt{same}-certified). But no
+earlier code cuts new code by 25--41\% in every domain (\texttt{same}-certified). But no
 LLM treatment shows the falling histogram the hypothesis predicts: in most
 treatment/domain pairs the second half of a domain needs as much or more new code than the
 first half, and later domains need no less than the first. On its own pre-registered test, the
@@ -46,6 +58,7 @@ that looks like transfer: its second domain needed 43\% less new code than its f
 \medskip\noindent Repository: \repo
 \end{abstract}
 
+\authorsaddresses{}
 \maketitle
 
 %% ================================================================
@@ -76,11 +89,14 @@ reuse treatments write less than their no-reuse baselines.
 larger) and later domains cost about the same as the first.
 \end{itemize}
 
-\paragraph{Domains and data.} Three clients, three MOOT data sets, one shared codebase:
-\emph{Sam}, a grocery and wine retailer's marketing manager (\texttt{Marketing\_Analytics.csv},
+\paragraph{Domains and data.} Three clients, three data sets from the MOOT
+repository~\cite{menzies25}, one shared codebase: \emph{Sam}, a grocery and wine retailer's marketing
+manager (\nolinkurl{Marketing_Analytics.csv}\footnote{\url{https://github.com/timm/moot/blob/master/optimize/sales_data/Marketing_Analytics.csv}},
 2,205 customers, 39 columns); \emph{John}, a telecom executive fighting churn
-(\texttt{WA\_Fn-UseC\_-Telco-Customer-Churn.csv}, 7,043 customers); and \emph{Morgan}, head of cost
-estimation at a space-software office (\texttt{nasa93dem.csv}, 93 projects). The domains are run in
+(\nolinkurl{WA_Fn-UseC_-Telco-Customer-Churn.csv}\footnote{\url{https://github.com/timm/moot/blob/master/optimize/financial_data/WA_Fn-UseC_-Telco-Customer-Churn.csv}},
+7,043 customers); and \emph{Morgan}, head of cost estimation at a space-software office
+(\texttt{nasa93dem.csv}\footnote{\url{https://github.com/timm/moot/blob/master/optimize/process/nasa93dem.csv}},
+93 projects). The domains are run in
 the fixed order marketing $\rightarrow$ telco $\rightarrow$ NASA93, so domains 2 and 3 test transfer.
 
 %% ================================================================
@@ -88,13 +104,13 @@ the fixed order marketing $\rightarrow$ telco $\rightarrow$ NASA93, so domains 2
 
 Each domain has twenty asks in the client's words, each tagged with the skill it demonstrates
 (remember, guess, certify, flow, blame, justify, choose, fix, spot, race). The asks are paired into
-ten steps per domain (two asks per step), giving 30 steps per trial. The full lists are in
-\texttt{docs/requirements.md}; Telco's asks cover five skills, paired in skill order.
+ten steps per domain (two asks per step), giving 30 steps per trial. Telco's asks cover five skills, paired in skill order.
 
 \begin{table}[h]
 \caption{Marketing asks. Client: Sam, marketing manager of a grocery and wine retailer. He wants to spend a limited mail and phone budget on the customers who will actually buy, respond and stay.}
 \label{tab:req-marketing}
 \scriptsize
+\vspace{-1em}
 \begin{tabularx}{\linewidth}{@{}rXl@{}}
 \toprule \# & Ask & Skill \\ \midrule
 1 & Who are our best customers: loyal, buying often, never complaining? & remember \\
@@ -125,6 +141,7 @@ ten steps per domain (two asks per step), giving 30 steps per trial. The full li
 \caption{Telco asks. Client: John, an executive at a regional phone and telecom provider, looking into ways to reduce customer churn on a limited budget.}
 \label{tab:req-telco}
 \scriptsize
+\vspace{-1em}
 \begin{tabularx}{\linewidth}{@{}rXl@{}}
 \toprule \# & Ask & Skill \\ \midrule
 1 & Which groups have the highest churn rates right now? & remember \\
@@ -155,6 +172,7 @@ ten steps per domain (two asks per step), giving 30 steps per trial. The full li
 \caption{NASA93 asks. Client: Morgan, head of cost estimation at a space-software program office, who signs off the budget for every new flight and ground software project, and takes the blame when one runs over in staff-months or ships full of bugs.}
 \label{tab:req-nasa93}
 \scriptsize
+\vspace{-1em}
 \begin{tabularx}{\linewidth}{@{}rXl@{}}
 \toprule \# & Ask & Skill \\ \midrule
 1 & Which of our 93 past projects delivered the most software for the least effort and fewest bugs? & remember \\
@@ -189,34 +207,39 @@ ten steps per domain (two asks per step), giving 30 steps per trial. The full li
 
 \begin{table}[h]
 \caption{The seven treatments. ``Reuse'' means the prompt tells the coder to import and call earlier
-code and keep new code small; ``no reuse'' forbids importing or editing earlier \texttt{.py} files.}
+code and keep new code small; ``no reuse'' forbids importing or editing earlier \texttt{.py} files.
+$^*$What the run would have cost at list prices (Section~\ref{sec:cost}).}
 \label{tab:treatments}
+\vspace{-1em}
 \small
-\begin{tabular}{llllr}
+\begin{tabular}{lllcrr}
 \toprule
-& Who writes & Library & Reuse & N (trials) \\
+& Who writes & Library & Reuse & N & Cost$^*$ \\
 \midrule
-T1 & LLM (Codex) & Python standard library & no  & 10 \\
-T2 & LLM (Codex) & Python standard library & yes & 10 \\
-T3 & LLM (Codex) & scikit-learn (+ numpy, pandas, scipy) & no  & 10 \\
-T4 & LLM (Codex) & scikit-learn (+ numpy, pandas, scipy) & yes & 10 \\
-T5 & LLM (Codex) & ezr (\texttt{ezr.py}) & no  & 10 \\
-T6 & LLM (Codex) & ezr (\texttt{ezr.py}) & yes & 10 \\
-T7 & humans, by hand & Python standard library & yes & 1 (relay) \\
+T1 & LLM (Codex) & Python standard library & no  & 10 & \$17.69 \\
+T2 & LLM (Codex) & Python standard library & yes & 10 & \$19.95 \\
+T3 & LLM (Codex) & scikit-learn (+ numpy, pandas, scipy) & no  & 10 & \$19.44 \\
+T4 & LLM (Codex) & scikit-learn (+ numpy, pandas, scipy) & yes & 10 & \$21.17 \\
+T5 & LLM (Codex) & ezr (\texttt{ezr.py}) & no  & 10 & \$18.92 \\
+T6 & LLM (Codex) & ezr (\texttt{ezr.py}) & yes & 10 & \$21.56 \\
+T7 & humans, by hand & Python standard library & yes & 1 (relay) & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Reset protocol}
-Each trial is its own git branch grown from a base branch that holds only the data (plus
-\texttt{ezr.py} for T5/T6): no harness, no prompts, no requirements document, no agent memory file.
-Each step is one fresh, headless agent session (\texttt{codex exec --ephemeral
---ignore-user-config}, sandbox \texttt{workspace-write}), so no two steps or trials share a context.
-The prompt for a step contains only the client description, the data path, the two asks, the
-library rule, the reuse rule, and the deliverable (\texttt{demo\_<domain>\_<NN>\_<skill>.py}, which
-must run and answer both asks in the client's words). After each step the harness commits, tags
-\url{codex-low/treatment<T>-trial<R>-domain<D>-skill<S>}, runs the demo, and checks the library
-rule by parsing the imports. Global agent instruction files were moved away during the runs.
+No two steps or trials share a context:
+\begin{itemize}
+\item \textbf{Clean start.} Each trial is its own git branch grown from a base branch that holds only
+the data (plus \texttt{ezr.py} for T5/T6): no harness, prompts, requirements document or agent memory file.
+\item \textbf{Fresh session per step.} One headless, ephemeral Codex session per step that ignores
+user config; global agent instruction files were moved away during the runs.
+\item \textbf{Minimal prompt.} The client description, the data path and its header conventions, the
+two asks, the library rule, the reuse rule, and the deliverable (\texttt{demo\_<domain>\_<NN>\_<skill>.py}, which must run and
+answer both asks in the client's words).
+\item \textbf{After each step} the harness commits, tags (\nolinkurl{codex-low/treatment<T>-trial<R>-domain<D>-skill<S>}),
+runs the demo, and checks the library rule.
+\end{itemize}
 
 All LLM runs used Codex CLI 0.170.0 with model \texttt{gpt-6.2-sol} at reasoning effort
 \texttt{low}, pinned in \texttt{config.json} (experiment prefix \texttt{codex-low}). An earlier
@@ -230,15 +253,14 @@ T7 is one relay run on branch \texttt{codex-low/treatment7-trial1}, one domain p
 domain order, Python standard library only, with a shared \texttt{lib.py} that later steps and
 domains import. Lunxiao Li wrote marketing (tagged 19 Nov 2026) and Seojin Kim wrote telco
 (tagged 21--28 Nov 2026), on top of the marketing code. \todo{NASA93: who, dates.} T7 sits under the
-\texttt{codex-low} prefix only so that one \texttt{measure.py} call counts all seven treatments; it
-is not written by Codex. AI assistance in T7 is disclosed in Section~\ref{sec:disclosure}.
+\texttt{codex-low} prefix only so that one \texttt{measure.py} call counts all seven treatments. AI assistance in T7 is disclosed in Section~\ref{sec:disclosure}.
 
 \subsection{Measurement}
 \texttt{harness/measure.py --prefix codex-low} reads only the git tags: for each tag it counts lines
-added to \texttt{*.py} since the previous tag (the first step against the base branch). The
-step curves (Figure~\ref{fig:all}) and code-size comparisons use those counts.
+added to \texttt{*.py} since the previous tag (the first step against the base branch).
 Comparisons use \texttt{same} from \texttt{harness/stats.py} (a port of \texttt{ezr.lua}): two samples
-are ``the same'' unless Cohen's $d$, the KS test and Cliff's $\delta$ all say they differ.
+are ``the same'' only if Cohen's $d$~\cite{cohen88}, the two-sample Kolmogorov--Smirnov
+test~\cite{smirnov48} and Cliff's $\delta$~\cite{cliff93} all say there is no real difference; if any one of them flags a difference, they differ.
 
 \subsection{ezr tuning}
 Following the ``when ezr loses'' guidance we tuned ezr with ezr. We drew 40 random settings of
@@ -254,6 +276,7 @@ labels. Table~\ref{tab:tuning} re-checks the picks on 100 fresh seeds.
 the defaults (Start 4, Few 128, Cuts 8, Leaf 4).}
 \label{tab:tuning}
 \small
+\vspace{-1em}
 \begin{tabular}{lrrr}
 \toprule
 Domain & Defaults & ezr's 12-label pick & Best of 41 \\
@@ -265,19 +288,18 @@ Telco & 96--99 & 96--99 & 96--99 (at ceiling) \\
 \end{tabular}
 \end{table}
 
-The defaults were already near the best: only NASA93 gained (+8 wins, and only for the best of all
-41 settings), while ezr's own 12-label pick over-fitted the 20 tuning seeds and was worse on
-marketing. The LLM demos used ezr mostly as a table and distance toolkit (\texttt{csv}, \texttt{Tbl},
-\texttt{xdist} in nearly every file; \texttt{acquire}/\texttt{tree} in few, \texttt{holdout} in none), so
-tuning cannot change the new-code counts. We therefore did not re-run T5/T6 with tuned settings.
+The defaults were already near the best. Only NASA93 gained (+8 wins, and only for the best of all
+41 settings); ezr's own 12-label pick over-fitted the 20 tuning seeds and was worse on marketing.
+
+Tuning also could not change our metric: the LLM demos used ezr mostly to load tables and measure
+distances, not to learn (Table~\ref{tab:libuse}). We therefore did not re-run T5/T6 with tuned settings.
 
 
 \subsection{Cost}
-The runs used a ChatGPT plan, so nothing was billed per token. At GPT-6.2 Sol list prices
-(\$2 / \$0.10 / \$10 per million uncached-input / cached-input / output tokens) T5 would have cost
-\$18.92 and T6 \$21.56 (86--87\% of input tokens were cache hits; without caching, \$171.53). The same calculation over
-the logged T1--T4 steps gives T1 \$17.69, T2 \$19.95, T3 \$19.44 and T4 \$21.17, with 87--90\% cache hits, so \$118.73 for all six LLM treatments
-(\$540.35 without caching).
+\label{sec:cost}
+The runs used a ChatGPT plan, so nothing was billed per token. At GPT-6.2 Sol list prices (\$2 /
+\$0.10 / \$10 per million uncached-input / cached-input / output tokens) they would have cost \$118.73
+(Table~\ref{tab:treatments}); 86--90\% of input tokens were cache hits (\$540.35 without caching).
 
 %% ================================================================
 \section{Results}
@@ -286,26 +308,38 @@ the logged T1--T4 steps gives T1 \$17.69, T2 \$19.95, T3 \$19.44 and T4 \$21.17,
 \input{figures/new-lines-by-step.tex}
 
 \begin{table}[h]
-\caption{New lines per domain, median over trials, and every demo's run status.}
+\caption{How much new code each treatment wrote. Domain and \emph{All 30} columns: new lines, median
+over trials. \emph{SD}, \emph{CV} (= SD/mean): spread of the ten whole-trial totals. \emph{Ran}: demos
+that run. \emph{Viol.}: import-rule violations. The reuse treatments (T2, T4, T6) write 26--38\% less.}
 \label{tab:totals}
+\vspace{-1em}
 \small
-\begin{tabular}{lrrrrrr}
+\setlength{\tabcolsep}{3.7pt}
+\begin{tabular}{lrrrrrrrrr}
 \toprule
-& N & Marketing & Telco & NASA93 & All 30 steps & Demos run \\
+& N & Marketing & Telco & NASA93 & All 30 & SD & CV & Ran & Viol. \\
 \midrule
-T1 plain & 10 & 1463.5 & 1302.5 & 1508 & 4306 & 300/300 \\
-T2 plain + reuse& 10 & 861 & 894 & 925 & 2688.5 & 300/300 \\
-T3 sklearn & 10 & 1229 & 1184.5 & 1417 & 3818 & 299/300 \\
-T4 sklearn + reuse & 10 & 847.5 & 818 & 917 & 2610.5 & 300/300 \\
-T5 ezr & 10 & 1195 & 1181 & 1224 & 3588 & 300/300 \\
-T6 ezr + reuse & 10 & 875 & 883 & 868 & 2654 & 300/300 \\
-T7 by hand & 1 & 1059 & 600 & \todo{} & \todo{} & 20/20 \todo{30} \\
+T1 plain & 10 & 1463.5 & 1302.5 & 1508 & 4306 & 84 & 1.9\% & 300/300 & 0 \\
+T2 plain + reuse& 10 & 861 & 894 & 925 & 2688.5 & 76 & 2.8\% & 300/300 & 0 \\
+T3 sklearn & 10 & 1229 & 1184.5 & 1417 & 3818 & 128 & 3.4\% & 299/300 & 10 \\
+T4 sklearn + reuse & 10 & 847.5 & 818 & 917 & 2610.5 & 45 & 1.7\% & 300/300 & 14 \\
+T5 ezr & 10 & 1195 & 1181 & 1224.5 & 3587.5 & 90 & 2.5\% & 300/300 & 0 \\
+T6 ezr + reuse & 10 & 875 & 883 & 867.5 & 2653.5 & 66 & 2.5\% & 300/300 & 0 \\
+T7 by hand & 1 & 1059 & 600 & \todo{} & \todo{} & -- & -- & 20/20 \todo{30} & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Do the bars fall?} Table~\ref{tab:shrink} compares the first half of each domain (steps
-1--5) with the second half (steps 6--10).
+\paragraph{How much do trials vary?} Little over a whole trial: CV (SD/mean) of 1.7--3.4\%
+(Table~\ref{tab:totals}). Single steps are noisier (median CV 11--12\%, up to 39\%), so we compare
+halves and totals. The reuse gap (26--38\%) is about ten times this spread; the library gaps with
+reuse (1.6--3\%) are no larger than it.
+
+
+\paragraph{Do the bars fall?} No. Table~\ref{tab:shrink} compares the first half of each domain
+(steps 1--5) with the second half (steps 6--10). In 15 of the 18 LLM treatment/domain cells the second
+half needs significantly more new code, 2 are \texttt{same} (T1 telco, T3 marketing), and only one goes
+down (T2 marketing, by 5\%). NASA93 rises for every treatment.
 
 \begin{table}[h]
 \caption{New lines in steps 1--5 vs.\ 6--10 of each domain (median over trials). ``same'' = no
@@ -329,33 +363,117 @@ T7 & 525 $\rightarrow$ 534 & 320 $\rightarrow$ 280 & \todo{} \\
 \end{table}
 
 \paragraph{Reuse vs.\ no reuse.} Within every library and every domain, the reuse treatment writes
-less (\texttt{same}=False in all nine comparisons): plain 31--41\% less, sklearn 31--35\% less, ezr
-25--29\% less. Over all 30 steps: T1 4306 vs.\ T2 2688.5, T3 3818 vs.\ T4 2610.5, T5 3588 vs.\ T6 2654.
-The gap is present from step 1 (T6/T5 = 0.69 at step 1, before any earlier code exists), so part of
-it is the prompt's ``keep the new code small'' rather than reuse itself.
+less (\texttt{same}=False in all nine comparisons; Table~\ref{tab:reuse}). The saving is largest where
+the library gives the least, probably because with plain Python every step must re-implement
+loading, grouping and scoring unless it imports them.
 
-\paragraph{Library.} Without reuse, both libraries beat plain Python (T1 4306 vs.\ T3 3818 and vs.\ T5
-3588, \texttt{same}=False). With reuse, ezr and plain Python tie (T2 2688.5 vs.\ T6 2654, \texttt{same}=True).
-\texttt{same} also separates T4 (2610.5) from T2 and T6 although the medians differ by only
-2--3\%; we do not read so small a gap as a library effect.
+But reuse shifts the curve rather than bending it. In Figure~\ref{fig:all} the reuse line sits below
+the no-reuse line at 89 of the 90 library/steps, yet the two rise and fall together. The gap is also there at
+step 1, before any earlier code exists, so part of it comes from the prompt's ``keep the new code
+small'' rather than from reuse itself.
 
-\paragraph{Transfer across domains.} Later domains do not need less code than the first: domain 2
-and 3 totals are 0.90--1.10$\times$ domain 1 in every treatment, in both directions
-(Table~\ref{tab:totals}). Of the twelve domain-1 vs.\ domain-2/3 comparisons for T1--T6, two are
-\texttt{same} (T5 d1 vs.\ d2, T6 d1 vs.\ d3); of the other ten, three later domains are cheaper and seven
-dearer, all within $\pm$15\%. The exception is T7: its telco domain took 600 new lines against 1059
-for marketing (0.57$\times$; its ten telco steps vs.\ its ten marketing steps, \texttt{same}=False). That is
-one run, with one human per domain, so it is a hint rather than a certified result.
+\begin{table}[htbp]
+\caption{Reuse vs.\ no reuse, per library. Totals are medians over all 30 steps; ``less'' ranges over
+the three domains (all \texttt{same}=False); the step-1 ratio is reuse/no-reuse new lines at step 1
+(trial means), before any earlier code exists.}
+\label{tab:reuse}
+\small
+\begin{tabular}{lrrcrc}
+\toprule
+Library & No reuse & Reuse & Less per domain & Saved per step & Step-1 ratio \\
+\midrule
+Plain Python (T1/T2) & 4306 & 2688.5 & 31--41\% & 54 lines & 0.74 \\
+scikit-learn (T3/T4) & 3818 & 2610.5 & 31--35\% & 40 lines & 0.67 \\
+ezr (T5/T6) & 3587.5 & 2653.5 & 25--29\% & 31 lines & 0.69 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\paragraph{How much old machinery did later domains reuse?} \texttt{harness/transfer.py} parses the
-imports of the files each step adds or changes and counts those that name a file written in an
-earlier domain of the same trial (the base library, e.g.\ \texttt{ezr.py}, does not count).
-Table~\ref{tab:transfer} gives the results. The no-reuse treatments import nothing from earlier
-domains, as their rule requires. In the reuse treatments the LLM does reach back: in NASA93, T2
-imports earlier-domain code in 60\% of steps and T6 in 45\%, mostly a data loader or a helper
-from one or two old demos. Every T7 telco step imports the shared \texttt{lib.py} written for
-marketing. Yet for the LLM this reuse does not make the later domain cheaper (T2's NASA93 costs
-1.07$\times$ its marketing): importing a loader leaves the rest of each demo to be written anew.
+\paragraph{Library.} Without reuse, both libraries beat plain Python (\texttt{same}=False). With reuse,
+ezr and plain Python tie (\texttt{same}=True); \texttt{same} separates T4 from T2 and T6, but the medians
+differ by only 1.6--3\%, too little to read as a library effect.
+
+\paragraph{How the LLM used each library.} scikit-learn is everywhere in public code; ezr is a small
+course library. We listed the library names every T3--T6 demo calls (Table~\ref{tab:libuse}). Codex used scikit-learn as a box of learners, but used
+ezr mostly to read the csv (\texttt{csv}, \texttt{Tbl}) and measure distances (\texttt{xdist}), writing
+the modelling itself. Figure~\ref{fig:guess} shows one ask in both: a random-forest pipeline versus a
+hand-written nearest-neighbour average, although ezr has its own learners.
+
+\begin{table}[htbp]
+\caption{How the demos use their library (all 300 demos per treatment, at the end of each trial).
+Input tokens are each trial's mean per step from the run logs, median over trials (\texttt{same}=False
+for T3 vs.\ T5 and T4 vs.\ T6). $^\dagger$\texttt{same}, \texttt{ks} or \texttt{cliffs}.}
+\label{tab:libuse}
+\small
+\begin{tabular}{lcccc}
+\toprule
+& T3 sklearn & T4 + reuse & T5 ezr & T6 + reuse \\
+\midrule
+Demos calling one of the library's learners & 99\% & 66\% & 17\% & 13\% \\
+Distinct library names used & 55 & 49 & 32 & 30 \\
+Demos using ezr's stats tests$^\dagger$ & -- & -- & 1\% & 6\% \\
+Input tokens read per step & 140k & 174k & 119k & 146k \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\begin{minipage}[t]{0.47\linewidth}
+\begin{lstlisting}[firstnumber=52]
+model = make_pipeline(
+    SimpleImputer(strategy="median"),
+    RandomForestClassifier(n_estimators=250, min_samples_leaf=8, random_state=SEED),
+)
+model.fit(train[features], train[RESPONSE])
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.5\linewidth}
+\begin{lstlisting}[firstnumber=33]
+table = ezr.Tbl([names, *rows])
+
+def predict(row):
+    query = [row[index] for index in positions[:len(inputs)]]
+    ranked = sorted(table.rows, key=lambda other: ezr.xdist(table, query, other))
+\end{lstlisting}
+\end{minipage}
+\caption{The same ask (marketing step 2, guess) written by Codex with scikit-learn (left, T3 trial 1)
+and with ezr (right, T5 trial 1): \texttt{demo\_marketing\_02\_guess.py} at the \texttt{skill2} tags,
+with the file's line numbers. Library calls in orange. The ezr demo goes on (lines 38--42) to average
+the targets of the nearest rows in its own code.}
+\label{fig:guess}
+\end{figure}
+
+Codex did not make up for this with more context: it used \emph{fewer} input tokens per step with
+ezr. Nor does it show up as more code: T5 writes slightly less than T3, probably because
+the hand-written replacements are simple counts, means and lookups rather than full learners.
+
+This suggests that a well-factored library helps only as far as the LLM knows it: ezr's ``one
+machine wearing ten hats'' was mostly left unused. This matches prior work: LLMs have not seen private libraries in
+training~\cite{zan22}, generate far fewer valid calls to rarely used APIs (38.58\% for
+GPT-4o)~\cite{jain24}, and overuse widely adopted libraries even where they are not
+needed~\cite{twist26}.
+
+\paragraph{Transfer across domains.} Later domains do not need less code than the first. For T1--T6,
+domain 2 and 3 totals are 0.89--1.15$\times$ domain 1 (Table~\ref{tab:totals}): of the twelve
+comparisons, two are \texttt{same} (T5 telco, T6 NASA93), three later domains are cheaper and seven
+dearer.
+
+The exception is T7: its telco domain took 600 new lines against 1059 for marketing (0.57$\times$;
+its ten telco steps vs.\ its ten marketing steps, \texttt{same}=False). With one run, it is a hint
+rather than a certified result.
+
+\paragraph{How much old machinery did later domains reuse?} \texttt{harness/transfer.py} counts the
+imports that name a file from an earlier domain (Table~\ref{tab:transfer}). The no-reuse treatments
+import none, as their rule requires.
+
+The reuse treatments do reach back, but for small parts. A typical case is T2's NASA93 blame demo,
+which borrows marketing's significance test and an earlier NASA93 loader:
+\begin{lstlisting}[firstnumber=6]
+from demo_marketing_03_certify import compare
+from demo_nasa93_02_guess import BUGS, DATA, EFFORT, SIZE, estimate, read_customers
+\end{lstlisting}
+Such imports leave most of each demo to be written anew, so the later domain is not cheaper. Every T7 telco step, by contrast, imports the shared
+\texttt{lib.py} written for marketing.
 
 \begin{table}[h]
 \caption{Cross-domain reuse, from the tags: \% of a domain's ten steps whose new or changed files
@@ -375,53 +493,68 @@ T7 by hand & 1 & 100\% (1 file) & \todo{} \\
 \end{tabular}
 \end{table}
 
-\paragraph{Output text.} Each demo must answer the client in words. Removing \texttt{print} lines,
-blank lines, comments and string-only lookup tables changes the level but not the shape: for T5/T6,
-per-step ``logic'' lines still rise within every domain (about +2.2 lines per step). \todo{T7 logic lines per step.}
+\paragraph{Output text.} The rise is not just longer answers to the client: without \texttt{print},
+blank, comment and string-only lines, T5/T6's ``logic'' lines still rise in every domain (+1.3 to +3.8
+per step; \texttt{harness/logic\_lines.py}). \todo{T7 logic lines per step.}
 
-\paragraph{Errors.} All but one of the 1,800 LLM demos ran (Table~\ref{tab:totals}), after
-re-running the T1--T4 demos under Python 3.11 (the harness first used 3.8 and wrongly failed 27
-demos). The one failure is T3 trial 10, NASA93 step 7 (\texttt{choose}): it crashes on a pandas
-duplicate-index error. Import-rule violations: T1 0, T2 0, T3 10, T4 14, T5 0, T6 0. All 24 are
-\texttt{threadpoolctl} (a thread-limit helper that ships with scikit-learn), 18 of them in the first
-step of a domain. All 20 T7 demos run. With every treatment at or next to the ceiling, the
-``fewer errors'' half of the hypothesis cannot be separated.
+\paragraph{Errors.} All but one of the 1,800 LLM demos run (Table~\ref{tab:totals}); T3 trial 10's
+NASA93 step 7 crashes on a pandas duplicate-index error. All 24 import-rule violations are one move:
+wrapping a model fit (KMeans in 19 of them) in \texttt{threadpool\_limits(limits=1)} from
+\texttt{threadpoolctl}, which caps threads. That package is installed with scikit-learn, so these are
+technical breaches, not escapes from the library rule. With every treatment at or next to the
+ceiling, the ``fewer errors'' half of the hypothesis cannot be separated.
 
 %% ================================================================
 \section{Discussion}
 
 \subsection{Verdict}
-\textbf{Overall: the rival wins on the pre-registered test.} No LLM treatment shows falling bars. In 15
-of the 18 LLM treatment/domain cells the second half of a domain needs significantly more new code
-than the first, 2 are \texttt{same} (T1 telco, T3 marketing), and only 1 goes down (T2 in marketing).
-Later domains cost about the same as the first, so there is no transfer saving either.
-The hand-written relay (T7) so far runs the other way across domains: telco needed 43\% less new code
-than marketing, while within each domain its bars stay roughly flat (525 $\rightarrow$ 534 and
-320 $\rightarrow$ 280). With N=1 that is suggestive, not certified. \todo{T7 NASA93 verdict.}
+\textbf{Overall: the rival wins on the pre-registered test.} The bars do not fall (15 of 18 LLM cells
+rise, Table~\ref{tab:shrink}), and later domains cost within $\pm$15\% of the first, more often more
+than less, so there is no transfer saving either.
 
-\textbf{What the Timm hypothesis does get right:} telling the coder to reuse lowers the level of
-new code by about a third at every step, in every domain and with every library. That is a real,
-\texttt{same}-certified effect, but it is a constant offset, not the shrinking the hypothesis
-predicts, and part of it comes from the prompt asking for small code. The library underneath matters
-little: ezr and sklearn help only when reuse is not requested.
+The hand-written relay (T7) so far runs the other way across domains (telco 43\% cheaper than
+marketing), while its halves change little or fall slightly; with N=1 that is suggestive, not certified. \todo{T7 NASA93 verdict.}
 
-\paragraph{Per domain.} \emph{Marketing}: mixed; T1, T4, T5 and T6 rise, T3 is flat, and the only certified decrease (T2) is
-small. \emph{Telco}: flat only for T1, rising for T2--T6; step 15 (blame) is the largest telco step in
-T1, T2, T5, T6 and T7. \emph{NASA93}: rising for every treatment; step 22 (guess on 93
-rows) is the cheapest step in every treatment.
+\textbf{What the Timm hypothesis does get right:} telling the coder to reuse lowers new code by
+26--38\% in every domain and with every library. That is a real, \texttt{same}-certified effect, but
+it is an offset, not the shrinking the hypothesis predicts, and part of it comes from the prompt
+asking for small code.
+
+\paragraph{Per domain.} \emph{Marketing}: mixed; T1, T4, T5 and T6 rise, T3 is flat, T2 falls a
+little. \emph{Telco}: flat only for T1, rising for T2--T6. \emph{NASA93}: rising for every treatment.
+
+\paragraph{What would it take for the Timm hypothesis to win?} The verdict above stands, but other
+work shows that a growing library \emph{can} make later programs cheaper. DreamCoder~\cite{ellis21} and
+LILO~\cite{grand24} grow libraries of abstractions from solved programs, ReGAL~\cite{stengel24}
+refactors programs into reusable helpers and lifts CodeLlama-13B's accuracy by 8--26 points, and
+Voyager~\cite{wang23} re-composes an ever-growing library of executable skills.
+
+Each adds machinery our LLM treatments lacked: a refactoring or compression pass, documentation, and
+retrieval. With only one prompt line, we saw what ReGAL describes: LLMs ``predict programs one at a
+time, often repeating the same functionality''. Industry data agree: across 211 million changed lines,
+refactored code fell from 25\% to under 10\% of changes between 2021 and 2024, while copy/pasted code
+rose from 8.3\% to 12.3\%~\cite{gitclear25}.
+
+Documentation matters too. LILO's auto-written names and docstrings help its synthesizer use the
+library~\cite{grand24}, and API documentation lifts GPT-4o's valid calls to rarely used APIs from
+38.58\% to 47.94\%~\cite{jain24}; our ezr came with neither.
+
+Our one hint in the other direction is T7, where two of us in turn deliberately grew \texttt{lib.py}
+and the second domain cost 43\% less. We therefore predict, for future work, that the bars will fall when the
+coder gets a documented library, retrieval of earlier steps' code, and a refactoring pass between steps.
 
 \subsection{Threats to validity}
 \begin{itemize}
 \item \textbf{Step order is fixed}, so later asks may simply be harder; the design cannot separate
 ``reuse saves code'' from ``later asks need more code''.
-\item \textbf{N}: T1--T6 have 10 trials each, but T7 is a single run, so none of its
-differences can be certified.
+\item \textbf{N}: T7 is a single run, so none of its differences can be certified.
 \item \textbf{One model setting} (\texttt{gpt-6.2-sol}, low effort, Codex CLI 0.170.0).
 \item \textbf{Prompt confound}: the reuse rule also says ``keep the new code small''.
+\item \textbf{Library familiarity}: ezr was given without documentation or examples, and the LLM has
+likely seen little ezr code, so T5/T6 test ezr as an unfamiliar library.
 \item \textbf{Metric}: a modified line counts as new; long single-line prints count as one line.
-\item \textbf{Data quality}: in marketing, 184 of 2,205 rows (8.3\%) are exact duplicates, 17 pairs
-differ only in \texttt{RESPONSE+}, and 9 records break consistency rules. This affects every treatment
-equally but inflates nearest-neighbour hit rates.
+\item \textbf{Data quality}: 184 of 2,205 marketing rows (8.3\%) are exact duplicates; this affects
+every treatment equally but inflates nearest-neighbour hit rates.
 \end{itemize}
 
 \subsection{AI disclosure}
@@ -429,17 +562,16 @@ equally but inflates nearest-neighbour hit rates.
 \textbf{What the LLMs wrote.} All code in T1--T6 was written by Codex (\texttt{gpt-6.2-sol}), one fresh
 session per step. \todo{which parts of the harness, prompts and analysis were written with an AI
 assistant, and by whom.} \todo{T7: AI assistance per domain. Marketing: design notes and reviews from Claude; about 65 of
-1,059 lines (6\%) edited by Claude on request (see \url{t7_plans/ai-assistance-en.md}).}
+1,059 lines (6\%) edited by Claude on request}
 
 \textbf{Errors we caught.}
 \begin{itemize}
-\item The first Codex batch (default model) produced tagged trials with no demo files at all; the
-batch was moved to a backup prefix and re-run with a pinned model and effort.
+\item In the first Codex batch (default model), two of the four trials (T1 and T2 trial 1) were
+tagged with no demo files at all; the batch was moved to a backup prefix and re-run with a pinned
+model and effort.
 \item After a usage-limit failure, the harness left the half-written files of the failed step in the
 worktree, and the next tag would have counted them; the T5/T6 runs cleaned the worktree before
 every resume.
-\item The harness first ran demos with Python 3.8 and wrongly failed 27 Codex demos that used 3.10+
-features; they were re-checked with 3.11.
 \item The reuse prompt's ``keep the new code small'' already cuts code at step 1, before anything can
 be reused (T6/T5 = 0.69); we report it as a confound rather than as reuse.
 \item In T7 review: wrong column names (missing \texttt{+}/\texttt{-} suffixes), list concatenation used
@@ -448,5 +580,39 @@ min-max normaliser that dropped missing values, a defining column used to ``expl
 group, and a p-value described backwards.
 \item \todo{add errors teammates caught.}
 \end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem[Cliff(1993)]{cliff93} Norman Cliff. 1993. Dominance Statistics: Ordinal Analyses to Answer
+Ordinal Questions. \emph{Psychological Bulletin} 114, 3 (1993), 494--509.
+\bibitem[Cohen(1988)]{cohen88} Jacob Cohen. 1988. \emph{Statistical Power Analysis for the Behavioral
+Sciences} (2nd ed.). Lawrence Erlbaum Associates, Hillsdale, NJ.
+\bibitem[Ellis et~al.(2021)]{ellis21} Kevin Ellis, Catherine Wong, Maxwell Nye, Mathias Sabl\'e-Meyer,
+Lucas Morales, Luke Hewitt, Luc Cary, Armando Solar-Lezama, and Joshua~B. Tenenbaum. 2021. DreamCoder:
+Bootstrapping Inductive Program Synthesis with Wake-Sleep Library Learning. In \emph{PLDI}.
+\bibitem[GitClear(2025)]{gitclear25} GitClear. 2025. AI Copilot Code Quality: 2025 Data Suggests 4x
+Growth in Code Clones. Industry report.
+\url{https://www.gitclear.com/ai_assistant_code_quality_2025_research}
+\bibitem[Grand et~al.(2024)]{grand24} Gabriel Grand, Lionel Wong, Maddy Bowers, Theo~X. Olausson,
+Muxin Liu, Joshua~B. Tenenbaum, and Jacob Andreas. 2024. LILO: Learning Interpretable Libraries by
+Compressing and Documenting Code. In \emph{ICLR}.
+\bibitem[Jain et~al.(2024)]{jain24} Nihal Jain, Robert Kwiatkowski, Baishakhi Ray, Murali~Krishna
+Ramanathan, and Varun Kumar. 2024. On Mitigating Code LLM Hallucinations with API Documentation.
+arXiv:2407.09726.
+\bibitem[Menzies et~al.(2025)]{menzies25} Tim Menzies, Tao Chen, Yulong Ye, Kishan~Kumar Ganguly,
+Amirali Rayegan, Srinath Srinivasan, and Andre Lustosa. 2025. MOOT: a Repository of Many
+Multi-Objective Optimization Tasks. arXiv:2511.16882 (accepted at MSR 2026).
+\bibitem[Smirnov(1948)]{smirnov48} N. Smirnov. 1948. Table for Estimating the Goodness of Fit of
+Empirical Distributions. \emph{Annals of Mathematical Statistics} 19, 2 (1948), 279--281.
+\bibitem[Stengel-Eskin et~al.(2024)]{stengel24} Elias Stengel-Eskin, Archiki Prasad, and Mohit Bansal.
+2024. ReGAL: Refactoring Programs to Discover Generalizable Abstractions. In \emph{ICML}.
+\bibitem[Twist et~al.(2026)]{twist26} Lukas Twist, Mark Harman, Don Syme, Joost Noppen, Helen
+Yannakoudakis, Detlef Nauck, and Jie~M. Zhang. 2026. A Study of LLMs' Preferences for Libraries and
+Programming Languages. In \emph{Findings of ACL}.
+\bibitem[Wang et~al.(2023)]{wang23} Guanzhi Wang, Yuqi Xie, Yunfan Jiang, Ajay Mandlekar, Chaowei Xiao,
+Yuke Zhu, Linxi Fan, and Anima Anandkumar. 2023. Voyager: An Open-Ended Embodied Agent with Large
+Language Models. arXiv:2305.16291.
+\bibitem[Zan et~al.(2022)]{zan22} Daoguang Zan, Bei Chen, Zeqi Lin, Bei Guan, Yongji Wang, and
+Jian-Guang Lou. 2022. When Language Model Meets Private Library. In \emph{Findings of EMNLP}.
+\end{thebibliography}
 
 \end{document}
