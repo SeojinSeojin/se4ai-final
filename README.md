@@ -14,27 +14,47 @@ Seven treatments × N trials × 3 domains × 10 steps, measured from git tags.
 |---|---|
 | `main` | harness, prompts, data, docs, results. The only branch we merge into. |
 | `base-plain`, `base-sklearn`, `base-ezr` | starting points: data only (+ `ezr.py`). No harness, no CLAUDE.md. |
-| `treatment<T>-trial<R>` | one branch per trial, never merged. Tags: `treatment<T>-trial<R>-domain<D>-skill<S>` |
+| `codex-low/treatment<T>-trial<R>` | one branch per trial, never merged. Tags: `codex-low/treatment<T>-trial<R>-domain<D>-skill<S>` |
+
+The reported experiment lives under the `codex-low/` prefix (Codex CLI, `gpt-6.2-sol`, effort low; T7 is by hand). Domains: 1 marketing, 2 telco, 3 nasa93.
 
 ## Run
 
-One command per treatment (trials 1 to 10, pushes after each): `bash harness/run_treatment.sh <1-6>`. Add `--agent codex` to use Codex CLI instead of Claude Code.
+One command per treatment (trials 1 to 10, pushes after each):
+
+```bash
+bash harness/run_treatment.sh <1-6> --agent codex --prefix codex-low
+```
 Full guide, including the pilot and T7: [`docs/HOWTO.md`](docs/HOWTO.md).
 
 ## Measure and analyse
 
 ```bash
-python harness/measure.py --fetch      # -> results/loc.csv (new lines per step, from tags)
+python harness/measure.py --fetch --prefix codex-low    # -> results/loc-codex-low.csv (new lines per step, from tags)
+python harness/transfer.py --prefix codex-low           # -> results/transfer-codex-low.csv (earlier-domain files each step imports)
+python harness/tables.py results/loc-codex-low.csv      # -> results/table_codex-low_*.csv
+python harness/plot.py results/loc-codex-low.csv --treatments 1 2   # -> results/figures/hist_*.png
 ```
-Then open `analysis.ipynb` in Colab: histograms + `same` tables (ported from ezr.lua).
+`same` (Cohen + KS + Cliff's delta, ported from ezr.lua) is in `harness/stats.py`; `analysis.ipynb` has histograms and `same` tables.
 
 **new code** = lines added in `*.py` between a tag and the previous tag (a modified line counts as new; deletions count nothing). The first step is measured against the base branch.
 
 ## Run any demo
 
+Any step's demo, straight from its tag:
+
 ```bash
-bash harness/demo.sh treatment2-trial1-domain1-skill3
+bash harness/demo.sh codex-low/treatment<T>-trial<R>-domain<D>-skill<S>
+bash harness/demo.sh codex-low/treatment2-trial1-domain1-skill3     # e.g. T2, trial 1, marketing, step 3
 ```
+
+Every demo of one trial, in order:
+
+```bash
+for t in $(git tag --list 'codex-low/treatment2-trial1-*' | sort -V); do bash harness/demo.sh "$t"; done
+```
+
+T3/T4 demos need `scikit-learn`, `numpy`, `pandas` and `scipy`; the others need only Python 3.10+.
 
 ## Tests
 

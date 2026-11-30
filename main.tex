@@ -1,0 +1,451 @@
+%% CSC 591 (SE for AI), final report: the Shrinking-Code Experiment, at Scale.
+%% Overleaf: New Project -> Blank Project, replace main.tex with this file,
+%% and upload the three PNGs into a folder named figures/.
+%% Red [TODO: ...] marks are placeholders to fill in before submission.
+\documentclass[acmsmall,nonacm]{acmart}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots,fillbetween}
+\pgfplotsset{compat=1.18}
+\settopmatter{printacmref=false}
+
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\repo}{\url{https://github.com/SeojinSeojin/se4ai-final}}
+%% Include a figure if it exists, otherwise print a placeholder box (so the draft compiles).
+\newcommand{\fig}[2]{\IfFileExists{#1}{\includegraphics[width=#2]{#1}}{\fbox{\parbox{#2}{\centering\vspace{2em}\todo{upload #1}\vspace{2em}}}}}
+
+\begin{document}
+
+\title{The Shrinking-Code Experiment, at Scale}
+\subtitle{Does a well-factored library make each new skill cheaper to write?}
+
+\author{Lunxiao Li}
+\affiliation{\institution{North Carolina State University}\city{Raleigh}\state{NC}\country{USA}}
+\author{Thomas Cox Powell}
+\affiliation{\institution{North Carolina State University}\city{Raleigh}\state{NC}\country{USA}}
+\author{Seojin Kim}
+\affiliation{\institution{North Carolina State University}\city{Raleigh}\state{NC}\country{USA}}
+
+\begin{abstract}
+We test the Timm hypothesis (that a well-factored library lets an LLM or a human add each new
+skill with less new code) against its rival (each skill costs about the same, whatever the library)
+in three invented domains (marketing, telco churn, NASA93 software cost), with seven treatments
+and up to 10 repeats each. New code per step is counted from git tags. Telling the coder to reuse
+earlier code cuts new code by 25--40\% at every step in every domain (\texttt{same}-certified). But no
+LLM treatment shows the falling histogram the hypothesis predicts: in most
+treatment/domain pairs the second half of a domain needs as much or more new code than the
+first half, and later domains need no less than the first. On its own pre-registered test, the
+rival wins. The hand-written relay (T7, one run, two of three domains so far) is the one place
+that looks like transfer: its second domain needed 43\% less new code than its first.
+\todo{T7 NASA93; update once T3--T4 reach N=10.}
+
+\medskip\noindent Repository: \repo
+\end{abstract}
+
+\maketitle
+
+%% ================================================================
+\section{Hypotheses}
+
+\begin{quote}
+\textbf{The Timm hypothesis.} Neuro-symbolic systems improve when their symbolic half is factored
+into small reusable structures. The ten skills are synonyms: one machine (cluster, tree, leaf)
+wearing ten hats. Hence an LLM, or a human, extends a well-factored library with less new code,
+and fewer errors, than a monolithic one.
+\end{quote}
+
+\begin{quote}
+\textbf{The rival.} The ten skills are ten separate problems. Factoring buys nothing: skill $i{+}1$
+costs about the same whoever writes it, and whatever library sits underneath.
+\end{quote}
+
+\paragraph{Win conditions (pre-registered).} \todo{check this matches the claim the group wrote down
+before coding; keep it verbatim.} The metric is \emph{new code per step}: lines added to \texttt{*.py}
+files between consecutive git tags (a modified line counts as new, deletions count nothing). The
+baseline is the no-reuse treatments. Every difference must be certified by \texttt{same} (Cohen +
+Kolmogorov--Smirnov + Cliff's $\delta$).
+\begin{itemize}
+\item \textbf{The Timm hypothesis wins} if, within a domain, later steps need less new code than
+earlier steps (the bars fall), later domains need less new code than the first (transfer), and the
+reuse treatments write less than their no-reuse baselines.
+\item \textbf{The rival wins} if the bars stay flat (early and late steps \texttt{same}, or later steps
+larger) and later domains cost about the same as the first.
+\end{itemize}
+
+\paragraph{Domains and data.} Three clients, three MOOT data sets, one shared codebase:
+\emph{Sam}, a grocery and wine retailer's marketing manager (\texttt{Marketing\_Analytics.csv},
+2,205 customers, 39 columns); \emph{John}, a telecom executive fighting churn
+(\texttt{WA\_Fn-UseC\_-Telco-Customer-Churn.csv}, 7,043 customers); and \emph{Morgan}, head of cost
+estimation at a space-software office (\texttt{nasa93dem.csv}, 93 projects). The domains are run in
+the fixed order marketing $\rightarrow$ telco $\rightarrow$ NASA93, so domains 2 and 3 test transfer.
+
+%% ================================================================
+\section{Requirements}
+
+Each domain has twenty asks in the client's words, each tagged with the skill it demonstrates
+(remember, guess, certify, flow, blame, justify, choose, fix, spot, race). The asks are paired into
+ten steps per domain (two asks per step), giving 30 steps per trial. The full lists are in
+\texttt{docs/requirements.md}; Telco's asks cover five skills, paired in skill order.
+
+\begin{table}[h]
+\caption{Marketing asks. Client: Sam, marketing manager of a grocery and wine retailer. He wants to spend a limited mail and phone budget on the customers who will actually buy, respond and stay.}
+\label{tab:req-marketing}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}rXl@{}}
+\toprule \# & Ask & Skill \\ \midrule
+1 & Who are our best customers: loyal, buying often, never complaining? & remember \\
+2 & Group our customers into a handful of types I can name and plan for. & remember \\
+3 & Before we spend money calling this customer, guess whether they will say yes to the next campaign. & guess \\
+4 & For a new sign-up, guess how often they will shop with us in store, online and by catalog. & guess \\
+5 & Do families with teenagers really shop differently? & certify \\
+6 & Do our big wine buyers really respond to campaigns more than everyone else? & certify \\
+7 & Each time a new customer signs up, tell me whether to send them a discount coupon. & flow \\
+8 & Tell me when you've seen enough new sign-ups that your advice stops changing. & flow \\
+9 & What do the customers who ignored our last campaign have in common? & blame \\
+10 & Why do some people visit the website a lot but hardly ever buy? & blame \\
+11 & When you say a customer is not worth contacting, explain why in plain words. & justify \\
+12 & When you recommend contacting a customer, show me similar customers and whether they responded. & justify \\
+13 & Find the customers most likely to respond, while looking up as few past responses as possible. & choose \\
+14 & For our new family campaign, find the customers with kids at home who are most likely to respond. & choose \\
+15 & These customers haven't bought anything in over two months. What is the smallest difference between them and similar customers who still respond to us? & fix \\
+16 & These customers mostly buy on discount. What is the smallest difference between them and similar customers who mostly pay full price? & fix \\
+17 & Spot customer records that are probably typos, such as strange incomes or negative spending. & spot \\
+18 & Which customers spend far more, or far less, than people with similar income and family? & spot \\
+19 & We could just contact our richest customers. Is your advice any better than that? & race \\
+20 & Right now we contact the customers who spent the most and said yes to the most past campaigns. Does your advice find more responders than that? & race \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[h]
+\caption{Telco asks. Client: John, an executive at a regional phone and telecom provider, looking into ways to reduce customer churn on a limited budget.}
+\label{tab:req-telco}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}rXl@{}}
+\toprule \# & Ask & Skill \\ \midrule
+1 & Which groups have the highest churn rates right now? & remember \\
+2 & I am considering an offer giving senior citizens a free additional phone line. How much would that improve their churn rate? & fix \\
+3 & What do fiber customers that churn tend to have in common? & blame \\
+4 & What does a typical loyal customer look like in terms of contract, tenure, and services? & remember \\
+5 & If I give month-to-month customers in their first year a free tech support add-on, how much would their churn drop? & fix \\
+6 & Controlling for all other variables, does payment method influence churn? & blame \\
+7 & Which customers pay the highest monthly bills, and what services are they on? & remember \\
+8 & I want to offer a discount to move month-to-month customers onto one-year contracts. Which segments would see the biggest drop in churn? & fix \\
+9 & Some customers that have been with us for several years still end up leaving. What separates them from customers that stay with us even longer? & blame \\
+10 & Does paperless billing increase churn risk among high-risk demographics? & blame \\
+11 & How does churn risk differ among customers with partners and dependents? & remember \\
+12 & Are customers with more lines less likely to switch? & remember \\
+13 & Monthly costs can vary, even among customers receiving the same services. How much does that affect churn? & blame \\
+14 & Which customers pay little and almost never leave (lowest priority for promotions)? & remember \\
+15 & Conversely, which customers pay the most and are the most at risk to leave? & remember \\
+16 & Do streaming add-ons improve retention? Or does the increase in the total bill turn customers away? & blame \\
+17 & Which single fact about a customer tells us the most about their likelihood of leaving? & blame \\
+18 & We offer several types of internet service. Does receiving faster internet service (e.g. fiber) reduce churn? & blame \\
+19 & I have authorization to give a 10\% monthly discount to one demographic of customers. Help me maximize the benefit of this discount. & choose \\
+20 & Here's a new user. How likely are they to leave in the next year? & guess \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[h]
+\caption{NASA93 asks. Client: Morgan, head of cost estimation at a space-software program office, who signs off the budget for every new flight and ground software project, and takes the blame when one runs over in staff-months or ships full of bugs.}
+\label{tab:req-nasa93}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}rXl@{}}
+\toprule \# & Ask & Skill \\ \midrule
+1 & Which of our 93 past projects delivered the most software for the least effort and fewest bugs? & remember \\
+2 & Group our past projects into a handful of types I can name and budget for differently. & remember \\
+3 & A new project has just been proposed. How many staff-months should I budget for it? & guess \\
+4 & How many defects should QA expect from that project, so I know how many testers to assign? & guess \\
+5 & Do projects staffed with our top-rated analysts really need less effort, or is that just noise? & certify \\
+6 & Does squeezing a project's schedule really produce buggier software, or is that just folklore? & certify \\
+7 & As each new proposal arrives, tell me right away whether to approve, question, or reject it. & flow \\
+8 & Tell me when you've seen enough past projects that your estimates stop changing. & flow \\
+9 & What do our most over-budget projects have in common that the on-budget ones don't? & blame \\
+10 & Why do some projects ship far more bugs per thousand lines than others? & blame \\
+11 & When you say a project will be expensive, explain why in plain words my director will accept. & justify \\
+12 & When you recommend rejecting a proposal, show me the most similar past projects and how they turned out. & justify \\
+13 & Find the team and process setup with the best results, while digging up as few old project files as possible. & choose \\
+14 & For a new flight project where failure is not an option, which setup gives the fewest defects without blowing the budget? & choose \\
+15 & This proposal looks set to run over budget. What is the smallest change that would bring it in line? & fix \\
+16 & One team keeps shipping buggy code. What is the cheapest change that would make them look like our best teams? & fix \\
+17 & Flag records that are probably typos, like a tiny project logging thousands of staff-months. & spot \\
+18 & Which projects used far more, or far less, effort than similar projects? & spot \\
+19 & We estimate effort from code size alone. Does your estimate beat that rule of thumb? & race \\
+20 & Is your advice any better than just staffing every project with our top-rated people? & race \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+%% ================================================================
+\section{Methods}
+
+\subsection{Treatments}
+
+\begin{table}[h]
+\caption{The seven treatments. ``Reuse'' means the prompt tells the coder to import and call earlier
+code and keep new code small; ``no reuse'' forbids importing or editing earlier \texttt{.py} files.}
+\label{tab:treatments}
+\small
+\begin{tabular}{llllr}
+\toprule
+& Who writes & Library & Reuse & N (trials) \\
+\midrule
+T1 & LLM (Codex) & Python standard library & no  & 10 \\
+T2 & LLM (Codex) & Python standard library & yes & 10 \\
+T3 & LLM (Codex) & scikit-learn (+ numpy, pandas, scipy) & no  & 5 \todo{10} \\
+T4 & LLM (Codex) & scikit-learn (+ numpy, pandas, scipy) & yes & 5 \todo{10} \\
+T5 & LLM (Codex) & ezr (\texttt{ezr.py}) & no  & 10 \\
+T6 & LLM (Codex) & ezr (\texttt{ezr.py}) & yes & 10 \\
+T7 & humans, by hand & Python standard library & yes & 1 (relay) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reset protocol}
+Each trial is its own git branch grown from a base branch that holds only the data (plus
+\texttt{ezr.py} for T5/T6): no harness, no prompts, no requirements document, no agent memory file.
+Each step is one fresh, headless agent session (\texttt{codex exec --ephemeral
+--ignore-user-config}, sandbox \texttt{workspace-write}), so no two steps or trials share a context.
+The prompt for a step contains only the client description, the data path, the two asks, the
+library rule, the reuse rule, and the deliverable (\texttt{demo\_<domain>\_<NN>\_<skill>.py}, which
+must run and answer both asks in the client's words). After each step the harness commits, tags
+\url{codex-low/treatment<T>-trial<R>-domain<D>-skill<S>}, runs the demo, and checks the library
+rule by parsing the imports. Global agent instruction files were moved away during the runs.
+
+All LLM runs used Codex CLI 0.170.0 with model \texttt{gpt-6.2-sol} at reasoning effort
+\texttt{low}, pinned in \texttt{config.json} (experiment prefix \texttt{codex-low}). An earlier
+batch that used the CLI's default model was moved to \texttt{backup/codex-default} and is not
+reported. T1 and T2 were run by Seojin Kim (logs committed 19--27 Nov 2026) and T3 and T4 by
+Thomas Cox Powell (trials 1--3 on 19 Nov, trials 4--5 on 28--29 Nov 2026). \todo{T3/T4 trials 6--10: who, dates.} T5 and T6 were
+run by Lunxiao Li (tagged 18--19 Nov 2026).
+
+\subsection{T7 (by hand)}
+T7 is one relay run on branch \texttt{codex-low/treatment7-trial1}, one domain per group member, in
+domain order, Python standard library only, with a shared \texttt{lib.py} that later steps and
+domains import. Lunxiao Li wrote marketing (tagged 19 Nov 2026) and Seojin Kim wrote telco
+(tagged 21--28 Nov 2026), on top of the marketing code. \todo{NASA93: who, dates.} T7 sits under the
+\texttt{codex-low} prefix only so that one \texttt{measure.py} call counts all seven treatments; it
+is not written by Codex. AI assistance in T7 is disclosed in Section~\ref{sec:disclosure}.
+
+\subsection{Measurement}
+\texttt{harness/measure.py --prefix codex-low} reads only the git tags: for each tag it counts lines
+added to \texttt{*.py} since the previous tag (the first step against the base branch). The
+step curves (Figure~\ref{fig:all}) and code-size comparisons use those counts.
+Comparisons use \texttt{same} from \texttt{harness/stats.py} (a port of \texttt{ezr.lua}): two samples
+are ``the same'' unless Cohen's $d$, the KS test and Cliff's $\delta$ all say they differ.
+
+\subsection{ezr tuning}
+Following the ``when ezr loses'' guidance we tuned ezr with ezr. We drew 40 random settings of
+ezr's low-level controls (\texttt{Start} $\in\{2,4,8,16\}$, \texttt{Few} $\in\{32,\dots,512\}$,
+\texttt{Cuts} $\in\{2,4,8,16\}$, \texttt{Leaf} $\in\{2,\dots,8\}$), plus the defaults, leaving the meta
+controls (label budget \texttt{Stop}, \texttt{Check}) fixed. We scored each setting by ezr's own
+\texttt{holdout}$\rightarrow$\texttt{wins} (100 = best row, 0 = an average row) over 20 seeds per
+domain, wrote the result as a MOOT csv, and let ezr's \texttt{acquire} pick a setting with 12
+labels. Table~\ref{tab:tuning} re-checks the picks on 100 fresh seeds.
+
+\begin{table}[h]
+\caption{ezr self-tuning, mean \texttt{wins} on 100 fresh seeds. \texttt{same} compares each pick with
+the defaults (Start 4, Few 128, Cuts 8, Leaf 4).}
+\label{tab:tuning}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Domain & Defaults & ezr's 12-label pick & Best of 41 \\
+\midrule
+Marketing & 59.7 & 53.2 (worse, \texttt{same}=False) & 59.1 (\texttt{same}=True) \\
+NASA93 & 67.4 & 73.6 (\texttt{same}=True) & 75.7 (better, \texttt{same}=False) \\
+Telco & 96--99 & 96--99 & 96--99 (at ceiling) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The defaults were already near the best: only NASA93 gained (+8 wins, and only for the best of all
+41 settings), while ezr's own 12-label pick over-fitted the 20 tuning seeds and was worse on
+marketing. The LLM demos used ezr mostly as a table and distance toolkit (\texttt{csv}, \texttt{Tbl},
+\texttt{xdist} in nearly every file; \texttt{acquire}/\texttt{tree} in few, \texttt{holdout} in none), so
+tuning cannot change the new-code counts. We therefore did not re-run T5/T6 with tuned settings.
+
+\subsection{Cost}
+The runs used a ChatGPT plan, so nothing was billed per token. At GPT-6.2 Sol list prices
+(\$2 / \$0.10 / \$10 per million uncached-input / cached-input / output tokens) T5 would have cost
+\$18.92 and T6 \$21.56 (86--87\% of input tokens were cache hits; without caching, \$171.53). The same calculation over
+the logged T1--T4 steps gives T1 \$17.69, T2 \$19.95, T3 \$9.95 (5 trials) and T4 \$8.51 (4 trials;
+the trial-5 log is not yet committed), with 87--90\% cache hits, so \$96.58 for all six LLM treatments
+(\$425.53 without caching).
+\todo{update T3/T4 cost at N=10.}
+
+%% ================================================================
+\section{Results}
+
+
+\input{figures/new-lines-by-step.tex}
+
+\begin{table}[h]
+\caption{New lines per domain, median over trials, and every demo's run status.}
+\label{tab:totals}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+& N & Marketing & Telco & NASA93 & All 30 steps & Demos run \\
+\midrule
+T1 plain & 10 & 1463.5 & 1302.5 & 1508 & 4306 & 300/300 \\
+T2 plain + reuse& 10 & 861 & 894 & 925 & 2688.5 & 300/300 \\
+T3 sklearn & 5 & 1242 & 1181 & 1362 & 3777 & 150/150 \\
+T4 sklearn + reuse & 5 & 846 & 817 & 909 & 2592 & 120/120 \todo{150} \\
+T5 ezr & 10 & 1195 & 1181 & 1224 & 3588 & 300/300 \\
+T6 ezr + reuse & 10 & 875 & 883 & 868 & 2654 & 300/300 \\
+T7 by hand & 1 & 1059 & 600 & \todo{} & \todo{} & 20/20 \todo{30} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Do the bars fall?} Table~\ref{tab:shrink} compares the first half of each domain (steps
+1--5) with the second half (steps 6--10).
+
+\begin{table}[h]
+\caption{New lines in steps 1--5 vs.\ 6--10 of each domain (median over trials). ``same'' = no
+certified difference; ``up''/``down'' = \texttt{same} certifies a difference in that direction. T7 is a single run, so its
+halves are not certified.}
+\label{tab:shrink}
+\small
+\begin{tabular}{lccc}
+\toprule
+& Marketing & Telco & NASA93 \\
+\midrule
+T1 & 680 $\rightarrow$ 779 up & 653 $\rightarrow$ 649 same & 703 $\rightarrow$ 798 up \\
+T2 & 429 $\rightarrow$ 408 down & 431 $\rightarrow$ 452 up & 424 $\rightarrow$ 486 up \\
+T3 & 621 $\rightarrow$ 611 down & 540 $\rightarrow$ 636 up & 611 $\rightarrow$ 751 up \\
+T4 & 427 $\rightarrow$ 438 same & 348 $\rightarrow$ 465 up & 420 $\rightarrow$ 485 up \\
+T5 & 573 $\rightarrow$ 615 up & 591 $\rightarrow$ 605 up & 560 $\rightarrow$ 656 up \\
+T6 & 416 $\rightarrow$ 458 up & 422 $\rightarrow$ 474 up & 384 $\rightarrow$ 494 up \\
+T7 & 525 $\rightarrow$ 534 & 320 $\rightarrow$ 280 & \todo{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reuse vs.\ no reuse.} Within every library and every domain, the reuse treatment writes
+less (\texttt{same}=False in all nine comparisons): plain 31--41\% less, sklearn 31--33\% less, ezr
+25--29\% less. Over all 30 steps: T1 4306 vs.\ T2 2688.5, T3 3777 vs.\ T4 2592, T5 3588 vs.\ T6 2654.
+The gap is present from step 1 (T6/T5 = 0.69 at step 1, before any earlier code exists), so part of
+it is the prompt's ``keep the new code small'' rather than reuse itself.
+
+\paragraph{Library.} Without reuse, both libraries beat plain Python (T1 4306 vs.\ T3 3777 and vs.\ T5
+3588, \texttt{same}=False). With reuse, ezr and plain Python tie (T2 2688.5 vs.\ T6 2654, \texttt{same}=True).
+At N=5, \texttt{same} also separates T4 (2592) from T2 and T6 although the medians differ by only
+2--4\%; we do not read this as a library effect. \todo{re-check T2 vs.\ T4 at N=10.}
+
+\paragraph{Transfer across domains.} Later domains do not need less code than the first: domain 2
+and 3 totals are 0.90--1.10$\times$ domain 1 in every treatment, in both directions
+(Table~\ref{tab:totals}). Of the twelve domain-1 vs.\ domain-2/3 comparisons for T1--T6, two are
+\texttt{same} (T5 d1 vs.\ d2, T6 d1 vs.\ d3); of the other ten, three later domains are cheaper and seven
+dearer, all within $\pm$11\%. The exception is T7: its telco domain took 600 new lines against 1059
+for marketing (0.57$\times$; its ten telco steps vs.\ its ten marketing steps, \texttt{same}=False). That is
+one run, with one human per domain, so it is a hint rather than a certified result.
+
+\paragraph{How much old machinery did later domains reuse?} \texttt{harness/transfer.py} parses the
+imports of the files each step adds or changes and counts those that name a file written in an
+earlier domain of the same trial (the base library, e.g.\ \texttt{ezr.py}, does not count).
+Table~\ref{tab:transfer} gives the results. The no-reuse treatments import nothing from earlier
+domains, as their rule requires. In the reuse treatments the LLM does reach back: in NASA93, T2
+imports earlier-domain code in 60\% of steps and T6 in 45\%, mostly a data loader or a helper
+from one or two old demos. Every T7 telco step imports the shared \texttt{lib.py} written for
+marketing. Yet for the LLM this reuse does not make the later domain cheaper (T2's NASA93 costs
+1.07$\times$ its marketing): importing a loader leaves the rest of each demo to be written anew.
+
+\begin{table}[h]
+\caption{Cross-domain reuse, from the tags: \% of a domain's ten steps whose new or changed files
+import a file from an earlier domain, and the number of distinct earlier-domain files imported
+(medians over trials). T1, T3 and T5 (no reuse) are 0 everywhere.}
+\label{tab:transfer}
+\small
+\begin{tabular}{lrcc}
+\toprule
+& N & Telco (domain 2) & NASA93 (domain 3) \\
+\midrule
+T2 plain + reuse & 10 & 40\% (2 files) & 60\% (3 files) \\
+T4 sklearn + reuse & 6 \todo{10} & 55\% (1.5 files) & 10\% (1 file) \\
+T6 ezr + reuse & 10 & 10\% (1 file) & 45\% (1 file) \\
+T7 by hand & 1 & 100\% (1 file) & \todo{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Output text.} Each demo must answer the client in words. Removing \texttt{print} lines,
+blank lines, comments and string-only lookup tables changes the level but not the shape: for T5/T6,
+per-step ``logic'' lines still rise within every domain (about +2.2 lines per step). \todo{T7 logic lines per step.}
+
+\paragraph{Errors.} Every LLM demo ran (Table~\ref{tab:totals}), after re-running the T1--T4 demos
+under Python 3.11 (the harness first used 3.8 and wrongly failed 27 demos). Import-rule
+violations: T1 0, T2 0, T3 4, T4 3, T5 0, T6 0. All seven are \texttt{threadpoolctl} (a thread-limit helper
+that ships with scikit-learn), six of them in the first step of a domain. \todo{T4 trial 5 violations once its log is in.} All 20 T7 demos run. With all treatments at the ceiling,
+the ``fewer errors'' half of the hypothesis cannot be separated.
+
+%% ================================================================
+\section{Discussion}
+
+\subsection{Verdict}
+\textbf{Overall: the rival wins on the pre-registered test.} No LLM treatment shows falling bars. In 14
+of the 18 LLM treatment/domain cells the second half of a domain needs significantly more new code
+than the first, 2 are \texttt{same} (T1 telco, T4 marketing), and only 2 go down (T2 and T3 in marketing).
+Later domains cost about the same as the first, so there is no transfer saving either.
+The hand-written relay (T7) so far runs the other way across domains: telco needed 43\% less new code
+than marketing, while within each domain its bars stay roughly flat (525 $\rightarrow$ 534 and
+320 $\rightarrow$ 280). With N=1 that is suggestive, not certified. \todo{T7 NASA93 verdict.}
+
+\textbf{What the Timm hypothesis does get right:} telling the coder to reuse lowers the level of
+new code by about a third at every step, in every domain and with every library. That is a real,
+\texttt{same}-certified effect, but it is a constant offset, not the shrinking the hypothesis
+predicts, and part of it comes from the prompt asking for small code. The library underneath matters
+little: ezr and sklearn help only when reuse is not requested.
+
+\paragraph{Per domain.} \emph{Marketing}: mixed; T1, T5 and T6 rise, T4 is flat, and the only certified decreases (T2, T3) are
+small. \emph{Telco}: flat only for T1, rising for T2--T6; step 15 (blame) is the largest telco step in
+T1, T2, T5, T6 and T7. \emph{NASA93}: rising for every treatment; step 22 (guess on 93
+rows) is the cheapest step in every treatment.
+
+\subsection{Threats to validity}
+\begin{itemize}
+\item \textbf{Step order is fixed}, so later asks may simply be harder; the design cannot separate
+``reuse saves code'' from ``later asks need more code''.
+\item \textbf{N}: T3--T4 have 5 trials and T7 is a single run; \texttt{same} is fragile at small N.
+\todo{remove if T3--T4 reach N=10.}
+\item \textbf{One model setting} (\texttt{gpt-6.2-sol}, low effort, Codex CLI 0.170.0).
+\item \textbf{Prompt confound}: the reuse rule also says ``keep the new code small''.
+\item \textbf{Metric}: a modified line counts as new; long single-line prints count as one line.
+\item \textbf{Data quality}: in marketing, 184 of 2,205 rows (8.3\%) are exact duplicates, 17 pairs
+differ only in \texttt{RESPONSE+}, and 9 records break consistency rules. This affects every treatment
+equally but inflates nearest-neighbour hit rates.
+\end{itemize}
+
+\subsection{AI disclosure}
+\label{sec:disclosure}
+\textbf{What the LLMs wrote.} All code in T1--T6 was written by Codex (\texttt{gpt-6.2-sol}), one fresh
+session per step. \todo{which parts of the harness, prompts and analysis were written with an AI
+assistant, and by whom.} \todo{T7: AI assistance per domain. Marketing: design notes and reviews from Claude; about 65 of
+1,059 lines (6\%) edited by Claude on request (see \url{t7_plans/ai-assistance-en.md}).}
+
+\textbf{Errors we caught.}
+\begin{itemize}
+\item The first Codex batch (default model) produced tagged trials with no demo files at all; the
+batch was moved to a backup prefix and re-run with a pinned model and effort.
+\item After a usage-limit failure, the harness left the half-written files of the failed step in the
+worktree, and the next tag would have counted them; the T5/T6 runs cleaned the worktree before
+every resume.
+\item The harness first ran demos with Python 3.8 and wrongly failed 27 Codex demos that used 3.10+
+features; they were re-checked with 3.11.
+\item The reuse prompt's ``keep the new code small'' already cuts code at step 1, before anything can
+be reused (T6/T5 = 0.69); we report it as a confound rather than as reuse.
+\item In T7 review: wrong column names (missing \texttt{+}/\texttt{-} suffixes), list concatenation used
+as element-wise addition, a tuple index off by one that swapped ``spend'' and ``buys'', a
+min-max normaliser that dropped missing values, a defining column used to ``explain'' its own
+group, and a p-value described backwards.
+\item \todo{add errors teammates caught.}
+\end{itemize}
+
+\end{document}

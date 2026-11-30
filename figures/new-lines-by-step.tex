@@ -1,0 +1,57 @@
+\begin{figure}[htbp]
+\centering
+\definecolor{plainLight}{HTML}{508EC4}
+\definecolor{plainDark}{HTML}{164A77}
+\definecolor{sklearnLight}{HTML}{CE8650}
+\definecolor{sklearnDark}{HTML}{8A4219}
+\definecolor{ezrLight}{HTML}{46A289}
+\definecolor{ezrDark}{HTML}{155B49}
+% Treatment, measure, color, line style
+\newcommand{\trialcurve}[4]{%
+  \addplot[draw=none,name path=lo#1,forget plot] table[x=step,y=#2Min]{figures/t#1.dat};
+  \addplot[draw=none,name path=hi#1,forget plot] table[x=step,y=#2Max]{figures/t#1.dat};
+  \addplot[fill=#3,fill opacity=.15,draw=none,forget plot] fill between[of=lo#1 and hi#1];
+  \addplot[#3,#4,line width=.75pt] table[x=step,y=#2Mean]{figures/t#1.dat};
+}
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=3 by 2,horizontal sep=13pt,vertical sep=8pt,
+    xlabels at=edge bottom,xticklabels at=edge bottom,
+    ylabels at=edge left,yticklabels at=edge left},
+  scale only axis,width=.26\linewidth,height=2.25cm,
+  xmin=1,xmax=30,ymin=0,xtick={1,10,20,30},
+  extra x ticks={10.5,20.5},extra x tick labels={,},
+  extra x tick style={grid=major,major grid style={dotted,gray},tick style={draw=none}},
+  tick label style={font=\scriptsize},label style={font=\footnotesize},
+  legend style={at={(0.5,1.04)},anchor=south,draw=none,font=\scriptsize},
+  legend cell align=left,title style={font=\footnotesize,align=center,yshift=23pt},axis lines=left,ymajorgrids,grid style={gray!18}]
+\nextgroupplot[title={Plain Python ($N=10$)},ylabel={New code (\%)},ymax=7,ytick={0,2,4,6}]
+\trialcurve{1}{pct}{plainLight}{dashed}
+\addlegendentry{T1 no reuse}
+\trialcurve{2}{pct}{plainDark}{solid}
+\addlegendentry{T2 reuse}
+\nextgroupplot[title={scikit-learn ($N=3$)},ymax=7,ytick={0,2,4,6}]
+\trialcurve{3}{pct}{sklearnLight}{dashed}
+\addlegendentry{T3 no reuse}
+\trialcurve{4}{pct}{sklearnDark}{solid}
+\addlegendentry{T4 reuse}
+\nextgroupplot[title={ezr ($N=10$)},ymax=7,ytick={0,2,4,6}]
+\trialcurve{5}{pct}{ezrLight}{dashed}
+\addlegendentry{T5 no reuse}
+\trialcurve{6}{pct}{ezrDark}{solid}
+\addlegendentry{T6 reuse}
+\nextgroupplot[ylabel={New lines},ymax=250,ytick={0,100,200}]
+\trialcurve{1}{loc}{plainLight}{dashed}
+\trialcurve{2}{loc}{plainDark}{solid}
+\nextgroupplot[xlabel={Step},ymax=250,ytick={0,100,200}]
+\trialcurve{3}{loc}{sklearnLight}{dashed}
+\trialcurve{4}{loc}{sklearnDark}{solid}
+\nextgroupplot[ymax=250,ytick={0,100,200}]
+\trialcurve{5}{loc}{ezrLight}{dashed}
+\trialcurve{6}{loc}{ezrDark}{solid}
+\end{groupplot}
+\end{tikzpicture}
+\caption{New Python code per step within each library. Lines give trial means and shading spans the trial minimum and maximum. The top row gives each step's percentage of its trial's new lines. The bottom row gives line counts. Dotted boundaries separate marketing (1--10), telco (11--20) and NASA93 (21--30).}
+\Description{Three side-by-side treatment pairs show code share and added lines over thirty steps.}
+\label{fig:all}
+\end{figure}
