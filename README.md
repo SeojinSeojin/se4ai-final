@@ -35,6 +35,7 @@ python harness/transfer.py --prefix codex-low           # -> results/transfer-co
 python harness/report_numbers.py results/loc-codex-low.csv  # -> every report number + same verdict: results/same_tables/, figures/t*.dat
 python harness/tables.py results/loc-codex-low.csv      # -> results/table_codex-low_*.csv
 python harness/plot.py results/loc-codex-low.csv --treatments 1 2   # -> results/figures/hist_*.png
+python harness/ezr_tune.py                              # -> results/ezr_tuning.csv, results/ezr_tuning_check.csv (ezr tunes ezr; report table tab:tuning, ~10 min, no LLM)
 ```
 `same` (Cohen + KS + Cliff's delta, ported from ezr.lua) is in `harness/stats.py`; `analysis.ipynb` has histograms and `same` tables.
 
