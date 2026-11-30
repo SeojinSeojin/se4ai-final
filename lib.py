@@ -219,3 +219,10 @@ def compare_shares(header, rows, a, b, target_cols):
 
 def mean_where(ys, group, cond):
     return mean([ys[i] for i in group if cond(i)])
+
+NASA_COLS_SUBSET = ["pmat", "rely", "data", "cplx", "time", "stor", "pvol", "acap", "pcap", "apex", "plex", "ltex", "tool", "sced"]
+NASA_LEVEL = {"vl": 1, "l": 2, "n": 3, "h": 4, "vh": 5, "xh": 6}
+
+def nasa_vectors(header, rows, names=NASA_COLS_SUBSET):
+    cols = [norm([NASA_LEVEL[x.strip()] for x in col(header, rows, n)]) for n in names]
+    return [list(v) for v in zip(*cols)]
