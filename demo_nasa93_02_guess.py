@@ -13,6 +13,14 @@ from sklearn.preprocessing import OneHotEncoder
 from demo_nasa93_01_remember import DATA, DEFECTS, DRIVERS, EFFORT
 
 
+def effort_defect_model():
+    return make_pipeline(
+        SimpleImputer(strategy="most_frequent"),
+        OneHotEncoder(handle_unknown="ignore", sparse_output=False),
+        TransformedTargetRegressor(regressor=Ridge(alpha=10), func=np.log1p, inverse_func=np.expm1),
+    )
+
+
 def main():
     projects = pd.read_csv(DATA, skipinitialspace=True, na_values="?")
     # Use proposal-time ratings and exclude delivered code size and other outcomes.
@@ -22,11 +30,7 @@ def main():
     ratings, outcomes = history[features], history[targets]
     proposal = ratings.mode().iloc[[0]]
 
-    model = make_pipeline(
-        SimpleImputer(strategy="most_frequent"),
-        OneHotEncoder(handle_unknown="ignore", sparse_output=False),
-        TransformedTargetRegressor(regressor=Ridge(alpha=10), func=np.log1p, inverse_func=np.expm1),
-    )
+    model = effort_defect_model()
     predictions = cross_val_predict(
         model, ratings, outcomes, groups=history["idX"], cv=GroupKFold(n_splits=5)
     )
