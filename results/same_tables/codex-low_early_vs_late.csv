@@ -1,0 +1,21 @@
+T,domain,N,median 1-5,median 6-10,same
+T1,marketing,10,679.5,779.0,up
+T1,telco,10,652.5,649.0,same
+T1,nasa93,10,703.0,797.5,up
+T2,marketing,10,429.0,408.0,down
+T2,telco,10,430.5,451.5,up
+T2,nasa93,10,423.5,485.5,up
+T3,marketing,10,617.0,607.0,same
+T3,telco,10,549.5,635.0,up
+T3,nasa93,10,626.0,765.5,up
+T4,marketing,10,414.5,436.0,up
+T4,telco,10,373.0,461.0,up
+T4,nasa93,10,420.5,487.5,up
+T5,marketing,10,573.0,615.0,up
+T5,telco,10,591.0,605.0,up
+T5,nasa93,10,560.5,655.5,up
+T6,marketing,10,416.0,457.5,up
+T6,telco,10,422.5,474.0,up
+T6,nasa93,10,383.5,493.5,up
+T7,marketing,1,525,534,n/a (one trial)
+T7,telco,1,320,280,n/a (one trial)

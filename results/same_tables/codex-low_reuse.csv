@@ -1,0 +1,16 @@
+pair,scope,median no-reuse,median reuse,% less,same
+T1 vs T2,marketing,1463.5,861.0,41.2,False
+T1 vs T2,telco,1302.5,894.0,31.4,False
+T1 vs T2,nasa93,1508.0,925.0,38.7,False
+T1 vs T2,all30,4306.0,2688.5,37.6,False
+T1 vs T2,step 1 (mean ratio),,,0.74,
+T3 vs T4,marketing,1229.0,847.5,31.0,False
+T3 vs T4,telco,1184.5,818.0,30.9,False
+T3 vs T4,nasa93,1417.0,917.0,35.3,False
+T3 vs T4,all30,3818.0,2610.5,31.6,False
+T3 vs T4,step 1 (mean ratio),,,0.67,
+T5 vs T6,marketing,1195.0,875.0,26.8,False
+T5 vs T6,telco,1181.0,883.0,25.2,False
+T5 vs T6,nasa93,1224.5,867.5,29.2,False
+T5 vs T6,all30,3587.5,2653.5,26.0,False
+T5 vs T6,step 1 (mean ratio),,,0.69,

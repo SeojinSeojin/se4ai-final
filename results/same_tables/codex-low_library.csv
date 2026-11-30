@@ -1,0 +1,7 @@
+pair,median a,median b,same
+T1 vs T3,4306.0,3818.0,False
+T1 vs T5,4306.0,3587.5,False
+T3 vs T5,3818.0,3587.5,False
+T2 vs T4,2688.5,2610.5,False
+T2 vs T6,2688.5,2653.5,True
+T4 vs T6,2610.5,2653.5,False

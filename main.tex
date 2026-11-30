@@ -35,13 +35,13 @@ We test the Timm hypothesis (that a well-factored library lets an LLM or a human
 skill with less new code) against its rival (each skill costs about the same, whatever the library)
 in three invented domains (marketing, telco churn, NASA93 software cost), with seven treatments
 and up to 10 repeats each. New code per step is counted from git tags. Telling the coder to reuse
-earlier code cuts new code by 25--40\% at every step in every domain (\texttt{same}-certified). But no
+earlier code cuts new code by 25--41\% at every step in every domain (\texttt{same}-certified). But no
 LLM treatment shows the falling histogram the hypothesis predicts: in most
 treatment/domain pairs the second half of a domain needs as much or more new code than the
 first half, and later domains need no less than the first. On its own pre-registered test, the
 rival wins. The hand-written relay (T7, one run, two of three domains so far) is the one place
 that looks like transfer: its second domain needed 43\% less new code than its first.
-\todo{T7 NASA93; update once T3--T4 reach N=10.}
+\todo{T7 NASA93.}
 
 \medskip\noindent Repository: \repo
 \end{abstract}
@@ -198,8 +198,8 @@ code and keep new code small; ``no reuse'' forbids importing or editing earlier 
 \midrule
 T1 & LLM (Codex) & Python standard library & no  & 10 \\
 T2 & LLM (Codex) & Python standard library & yes & 10 \\
-T3 & LLM (Codex) & scikit-learn (+ numpy, pandas, scipy) & no  & 5 \todo{10} \\
-T4 & LLM (Codex) & scikit-learn (+ numpy, pandas, scipy) & yes & 5 \todo{10} \\
+T3 & LLM (Codex) & scikit-learn (+ numpy, pandas, scipy) & no  & 10 \\
+T4 & LLM (Codex) & scikit-learn (+ numpy, pandas, scipy) & yes & 10 \\
 T5 & LLM (Codex) & ezr (\texttt{ezr.py}) & no  & 10 \\
 T6 & LLM (Codex) & ezr (\texttt{ezr.py}) & yes & 10 \\
 T7 & humans, by hand & Python standard library & yes & 1 (relay) \\
@@ -222,7 +222,7 @@ All LLM runs used Codex CLI 0.170.0 with model \texttt{gpt-6.2-sol} at reasoning
 \texttt{low}, pinned in \texttt{config.json} (experiment prefix \texttt{codex-low}). An earlier
 batch that used the CLI's default model was moved to \texttt{backup/codex-default} and is not
 reported. T1 and T2 were run by Seojin Kim (logs committed 19--27 Nov 2026) and T3 and T4 by
-Thomas Cox Powell (trials 1--3 on 19 Nov, trials 4--5 on 28--29 Nov 2026). \todo{T3/T4 trials 6--10: who, dates.} T5 and T6 were
+Thomas Cox Powell (trials 1--3 on 19 Nov, trials 4--10 on 28--30 Nov 2026). T5 and T6 were
 run by Lunxiao Li (tagged 18--19 Nov 2026).
 
 \subsection{T7 (by hand)}
@@ -271,14 +271,13 @@ marketing. The LLM demos used ezr mostly as a table and distance toolkit (\textt
 \texttt{xdist} in nearly every file; \texttt{acquire}/\texttt{tree} in few, \texttt{holdout} in none), so
 tuning cannot change the new-code counts. We therefore did not re-run T5/T6 with tuned settings.
 
+
 \subsection{Cost}
 The runs used a ChatGPT plan, so nothing was billed per token. At GPT-6.2 Sol list prices
 (\$2 / \$0.10 / \$10 per million uncached-input / cached-input / output tokens) T5 would have cost
 \$18.92 and T6 \$21.56 (86--87\% of input tokens were cache hits; without caching, \$171.53). The same calculation over
-the logged T1--T4 steps gives T1 \$17.69, T2 \$19.95, T3 \$9.95 (5 trials) and T4 \$8.51 (4 trials;
-the trial-5 log is not yet committed), with 87--90\% cache hits, so \$96.58 for all six LLM treatments
-(\$425.53 without caching).
-\todo{update T3/T4 cost at N=10.}
+the logged T1--T4 steps gives T1 \$17.69, T2 \$19.95, T3 \$19.44 and T4 \$21.17, with 87--90\% cache hits, so \$118.73 for all six LLM treatments
+(\$540.35 without caching).
 
 %% ================================================================
 \section{Results}
@@ -296,8 +295,8 @@ the trial-5 log is not yet committed), with 87--90\% cache hits, so \$96.58 for 
 \midrule
 T1 plain & 10 & 1463.5 & 1302.5 & 1508 & 4306 & 300/300 \\
 T2 plain + reuse& 10 & 861 & 894 & 925 & 2688.5 & 300/300 \\
-T3 sklearn & 5 & 1242 & 1181 & 1362 & 3777 & 150/150 \\
-T4 sklearn + reuse & 5 & 846 & 817 & 909 & 2592 & 120/120 \todo{150} \\
+T3 sklearn & 10 & 1229 & 1184.5 & 1417 & 3818 & 299/300 \\
+T4 sklearn + reuse & 10 & 847.5 & 818 & 917 & 2610.5 & 300/300 \\
 T5 ezr & 10 & 1195 & 1181 & 1224 & 3588 & 300/300 \\
 T6 ezr + reuse & 10 & 875 & 883 & 868 & 2654 & 300/300 \\
 T7 by hand & 1 & 1059 & 600 & \todo{} & \todo{} & 20/20 \todo{30} \\
@@ -320,8 +319,8 @@ halves are not certified.}
 \midrule
 T1 & 680 $\rightarrow$ 779 up & 653 $\rightarrow$ 649 same & 703 $\rightarrow$ 798 up \\
 T2 & 429 $\rightarrow$ 408 down & 431 $\rightarrow$ 452 up & 424 $\rightarrow$ 486 up \\
-T3 & 621 $\rightarrow$ 611 down & 540 $\rightarrow$ 636 up & 611 $\rightarrow$ 751 up \\
-T4 & 427 $\rightarrow$ 438 same & 348 $\rightarrow$ 465 up & 420 $\rightarrow$ 485 up \\
+T3 & 617 $\rightarrow$ 607 same & 550 $\rightarrow$ 635 up & 626 $\rightarrow$ 766 up \\
+T4 & 415 $\rightarrow$ 436 up & 373 $\rightarrow$ 461 up & 421 $\rightarrow$ 488 up \\
 T5 & 573 $\rightarrow$ 615 up & 591 $\rightarrow$ 605 up & 560 $\rightarrow$ 656 up \\
 T6 & 416 $\rightarrow$ 458 up & 422 $\rightarrow$ 474 up & 384 $\rightarrow$ 494 up \\
 T7 & 525 $\rightarrow$ 534 & 320 $\rightarrow$ 280 & \todo{} \\
@@ -330,21 +329,21 @@ T7 & 525 $\rightarrow$ 534 & 320 $\rightarrow$ 280 & \todo{} \\
 \end{table}
 
 \paragraph{Reuse vs.\ no reuse.} Within every library and every domain, the reuse treatment writes
-less (\texttt{same}=False in all nine comparisons): plain 31--41\% less, sklearn 31--33\% less, ezr
-25--29\% less. Over all 30 steps: T1 4306 vs.\ T2 2688.5, T3 3777 vs.\ T4 2592, T5 3588 vs.\ T6 2654.
+less (\texttt{same}=False in all nine comparisons): plain 31--41\% less, sklearn 31--35\% less, ezr
+25--29\% less. Over all 30 steps: T1 4306 vs.\ T2 2688.5, T3 3818 vs.\ T4 2610.5, T5 3588 vs.\ T6 2654.
 The gap is present from step 1 (T6/T5 = 0.69 at step 1, before any earlier code exists), so part of
 it is the prompt's ``keep the new code small'' rather than reuse itself.
 
-\paragraph{Library.} Without reuse, both libraries beat plain Python (T1 4306 vs.\ T3 3777 and vs.\ T5
+\paragraph{Library.} Without reuse, both libraries beat plain Python (T1 4306 vs.\ T3 3818 and vs.\ T5
 3588, \texttt{same}=False). With reuse, ezr and plain Python tie (T2 2688.5 vs.\ T6 2654, \texttt{same}=True).
-At N=5, \texttt{same} also separates T4 (2592) from T2 and T6 although the medians differ by only
-2--4\%; we do not read this as a library effect. \todo{re-check T2 vs.\ T4 at N=10.}
+\texttt{same} also separates T4 (2610.5) from T2 and T6 although the medians differ by only
+2--3\%; we do not read so small a gap as a library effect.
 
 \paragraph{Transfer across domains.} Later domains do not need less code than the first: domain 2
 and 3 totals are 0.90--1.10$\times$ domain 1 in every treatment, in both directions
 (Table~\ref{tab:totals}). Of the twelve domain-1 vs.\ domain-2/3 comparisons for T1--T6, two are
 \texttt{same} (T5 d1 vs.\ d2, T6 d1 vs.\ d3); of the other ten, three later domains are cheaper and seven
-dearer, all within $\pm$11\%. The exception is T7: its telco domain took 600 new lines against 1059
+dearer, all within $\pm$15\%. The exception is T7: its telco domain took 600 new lines against 1059
 for marketing (0.57$\times$; its ten telco steps vs.\ its ten marketing steps, \texttt{same}=False). That is
 one run, with one human per domain, so it is a hint rather than a certified result.
 
@@ -369,7 +368,7 @@ import a file from an earlier domain, and the number of distinct earlier-domain 
 & N & Telco (domain 2) & NASA93 (domain 3) \\
 \midrule
 T2 plain + reuse & 10 & 40\% (2 files) & 60\% (3 files) \\
-T4 sklearn + reuse & 6 \todo{10} & 55\% (1.5 files) & 10\% (1 file) \\
+T4 sklearn + reuse & 10 & 65\% (2 files) & 10\% (1 file) \\
 T6 ezr + reuse & 10 & 10\% (1 file) & 45\% (1 file) \\
 T7 by hand & 1 & 100\% (1 file) & \todo{} \\
 \bottomrule
@@ -380,19 +379,21 @@ T7 by hand & 1 & 100\% (1 file) & \todo{} \\
 blank lines, comments and string-only lookup tables changes the level but not the shape: for T5/T6,
 per-step ``logic'' lines still rise within every domain (about +2.2 lines per step). \todo{T7 logic lines per step.}
 
-\paragraph{Errors.} Every LLM demo ran (Table~\ref{tab:totals}), after re-running the T1--T4 demos
-under Python 3.11 (the harness first used 3.8 and wrongly failed 27 demos). Import-rule
-violations: T1 0, T2 0, T3 4, T4 3, T5 0, T6 0. All seven are \texttt{threadpoolctl} (a thread-limit helper
-that ships with scikit-learn), six of them in the first step of a domain. \todo{T4 trial 5 violations once its log is in.} All 20 T7 demos run. With all treatments at the ceiling,
-the ``fewer errors'' half of the hypothesis cannot be separated.
+\paragraph{Errors.} All but one of the 1,800 LLM demos ran (Table~\ref{tab:totals}), after
+re-running the T1--T4 demos under Python 3.11 (the harness first used 3.8 and wrongly failed 27
+demos). The one failure is T3 trial 10, NASA93 step 7 (\texttt{choose}): it crashes on a pandas
+duplicate-index error. Import-rule violations: T1 0, T2 0, T3 10, T4 14, T5 0, T6 0. All 24 are
+\texttt{threadpoolctl} (a thread-limit helper that ships with scikit-learn), 18 of them in the first
+step of a domain. All 20 T7 demos run. With every treatment at or next to the ceiling, the
+``fewer errors'' half of the hypothesis cannot be separated.
 
 %% ================================================================
 \section{Discussion}
 
 \subsection{Verdict}
-\textbf{Overall: the rival wins on the pre-registered test.} No LLM treatment shows falling bars. In 14
+\textbf{Overall: the rival wins on the pre-registered test.} No LLM treatment shows falling bars. In 15
 of the 18 LLM treatment/domain cells the second half of a domain needs significantly more new code
-than the first, 2 are \texttt{same} (T1 telco, T4 marketing), and only 2 go down (T2 and T3 in marketing).
+than the first, 2 are \texttt{same} (T1 telco, T3 marketing), and only 1 goes down (T2 in marketing).
 Later domains cost about the same as the first, so there is no transfer saving either.
 The hand-written relay (T7) so far runs the other way across domains: telco needed 43\% less new code
 than marketing, while within each domain its bars stay roughly flat (525 $\rightarrow$ 534 and
@@ -404,7 +405,7 @@ new code by about a third at every step, in every domain and with every library.
 predicts, and part of it comes from the prompt asking for small code. The library underneath matters
 little: ezr and sklearn help only when reuse is not requested.
 
-\paragraph{Per domain.} \emph{Marketing}: mixed; T1, T5 and T6 rise, T4 is flat, and the only certified decreases (T2, T3) are
+\paragraph{Per domain.} \emph{Marketing}: mixed; T1, T4, T5 and T6 rise, T3 is flat, and the only certified decrease (T2) is
 small. \emph{Telco}: flat only for T1, rising for T2--T6; step 15 (blame) is the largest telco step in
 T1, T2, T5, T6 and T7. \emph{NASA93}: rising for every treatment; step 22 (guess on 93
 rows) is the cheapest step in every treatment.
@@ -413,8 +414,8 @@ rows) is the cheapest step in every treatment.
 \begin{itemize}
 \item \textbf{Step order is fixed}, so later asks may simply be harder; the design cannot separate
 ``reuse saves code'' from ``later asks need more code''.
-\item \textbf{N}: T3--T4 have 5 trials and T7 is a single run; \texttt{same} is fragile at small N.
-\todo{remove if T3--T4 reach N=10.}
+\item \textbf{N}: T1--T6 have 10 trials each, but T7 is a single run, so none of its
+differences can be certified.
 \item \textbf{One model setting} (\texttt{gpt-6.2-sol}, low effort, Codex CLI 0.170.0).
 \item \textbf{Prompt confound}: the reuse rule also says ``keep the new code small''.
 \item \textbf{Metric}: a modified line counts as new; long single-line prints count as one line.

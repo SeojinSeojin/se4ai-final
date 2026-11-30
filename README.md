@@ -32,6 +32,7 @@ Full guide, including the pilot and T7: [`docs/HOWTO.md`](docs/HOWTO.md).
 ```bash
 python harness/measure.py --fetch --prefix codex-low    # -> results/loc-codex-low.csv (new lines per step, from tags)
 python harness/transfer.py --prefix codex-low           # -> results/transfer-codex-low.csv (earlier-domain files each step imports)
+python harness/report_numbers.py results/loc-codex-low.csv  # -> every report number + same verdict: results/same_tables/, figures/t*.dat
 python harness/tables.py results/loc-codex-low.csv      # -> results/table_codex-low_*.csv
 python harness/plot.py results/loc-codex-low.csv --treatments 1 2   # -> results/figures/hist_*.png
 ```

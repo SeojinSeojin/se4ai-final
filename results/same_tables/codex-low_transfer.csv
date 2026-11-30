@@ -1,0 +1,14 @@
+T,scope,median d1,median d,ratio,same
+T1,telco vs marketing,1463.5,1302.5,0.89,False
+T1,nasa93 vs marketing,1463.5,1508.0,1.03,False
+T2,telco vs marketing,861.0,894.0,1.04,False
+T2,nasa93 vs marketing,861.0,925.0,1.07,False
+T3,telco vs marketing,1229.0,1184.5,0.96,False
+T3,nasa93 vs marketing,1229.0,1417.0,1.15,False
+T4,telco vs marketing,847.5,818.0,0.97,False
+T4,nasa93 vs marketing,847.5,917.0,1.08,False
+T5,telco vs marketing,1195.0,1181.0,0.99,True
+T5,nasa93 vs marketing,1195.0,1224.5,1.02,False
+T6,telco vs marketing,875.0,883.0,1.01,False
+T6,nasa93 vs marketing,875.0,867.5,0.99,True
+T7,telco vs marketing,1059,600,0.57,"False (step values, one trial)"
