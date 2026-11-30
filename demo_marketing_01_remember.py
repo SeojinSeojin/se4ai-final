@@ -13,11 +13,16 @@ DATA = Path(__file__).resolve().parent / "data" / "Marketing_Analytics.csv"
 CHANNELS = ["NUMWEBPURCHASES", "NUMCATALOGPURCHASES", "NUMSTOREPURCHASES"]
 
 
-def main():
+def load_customers():
     customers = pd.read_csv(DATA, na_values="?")
     customers = customers.loc[:, ~customers.columns.str.endswith("X")]
     customers.columns = customers.columns.str.rstrip("+-")
     customers.index = pd.RangeIndex(2, len(customers) + 2, name="CSV row")
+    return customers
+
+
+def main():
+    customers = load_customers()
 
     # Deal purchases can overlap with channel purchases.
     purchases = customers[CHANNELS].sum(axis=1, min_count=len(CHANNELS))
