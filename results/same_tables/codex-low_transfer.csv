@@ -12,3 +12,4 @@ T5,nasa93 vs marketing,1195.0,1224.5,1.02,False
 T6,telco vs marketing,875.0,883.0,1.01,False
 T6,nasa93 vs marketing,875.0,867.5,0.99,True
 T7,telco vs marketing,1059,600,0.57,"False (step values, one trial)"
+T7,nasa93 vs marketing,1059,530,0.50,"False (step values, one trial)"
